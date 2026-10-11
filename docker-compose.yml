@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: nova
+      POSTGRES_USER: nova
+      POSTGRES_PASSWORD: nova
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: pg_isready -U nova
+      interval: 2s
+      retries: 15
+
+  web:
+    build: .
+    user: "1000:1000"
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    environment:
+      DEBUG: "1"
+      SECRET_KEY: dev-insecure-key-solo-para-desarrollo-local-nova-0001
+      DATABASE_URL: postgres://nova:nova@db:5432/nova
+      ALLOWED_HOSTS: localhost,127.0.0.1,web
+    volumes:
+      - .:/app
+    ports:
+      - "8001:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: node:24-slim
+    working_dir: /app
+    user: "1000:1000"
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
+    environment:
+      HOME: /tmp
+      API_URL: http://web:8000
+    volumes:
+      - ./web:/app
+    ports:
+      - "5173:5173"
+    depends_on:
+      - web
+
+volumes:
+  pgdata:

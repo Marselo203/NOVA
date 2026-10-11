@@ -1,0 +1,7 @@
+:{$PORT:80} {
+	root * /srv
+	encode gzip
+	# SPA: cualquier ruta que no sea un archivo sirve index.html (React Router decide).
+	try_files {path} /index.html
+	file_server
+}
