@@ -5,10 +5,11 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from PIL import Image, ImageOps
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 
 from config.permisos import es_admin, es_jefe
 
-from .models import CAMPOS_PRECIO, RUBROS_SEGUNDA_MANO, Categoria, ConsolaExt, HistorialPrecio, Plataforma, Producto, ProductoFoto, TipoProducto, VideojuegoExt, registrar_precios
+from .models import CAMPOS_PRECIO, RUBROS_SEGUNDA_MANO, Categoria, ConsolaExt, HistorialPrecio, Plataforma, Producto, ProductoFoto, TipoProducto, VideojuegoExt, normalizar_barras, registrar_precios
 
 
 class TipoProductoSerializer(serializers.ModelSerializer):
@@ -93,9 +94,18 @@ class StockEnUbicacionSerializer(serializers.Serializer):
     stock = serializers.IntegerField()
 
 
+class CodigoBarrasField(serializers.CharField):
+    def to_internal_value(self, data):
+        return normalizar_barras(super().to_internal_value(data))
+
+
 class ProductoSerializer(SoloAdminMixin, serializers.ModelSerializer):
     EXTS = {'videojuego': VideojuegoExt, 'consola': ConsolaExt}
 
+    codigo_barras = CodigoBarrasField(
+        max_length=50, required=False, allow_null=True, validators=[UniqueValidator(Producto.objects.all(), message='Ya lo tiene otro producto.')],
+        help_text='El que trae la caja de fábrica (EAN o UPC). null = sin código.',
+    )
     videojuego = VideojuegoExtSerializer(required=False, allow_null=True)
     consola = ConsolaExtSerializer(required=False, allow_null=True)
     rubro = serializers.CharField(source='tipo.codigo', read_only=True)

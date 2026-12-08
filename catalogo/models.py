@@ -46,10 +46,17 @@ class Plataforma(models.Model):
         return self.nombre
 
 
+def normalizar_barras(codigo):
+    """Un mismo UPC se lee con 12 dígitos o, según el lector, con un 0 delante (EAN-13). Se guarda y se busca siempre sin ese 0."""
+    codigo = codigo.strip()
+    return codigo[1:] if len(codigo) == 13 and codigo.isdigit() and codigo[0] == '0' else codigo
+
+
 class Producto(models.Model):
     tipo = models.ForeignKey(TipoProducto, on_delete=models.PROTECT, related_name='productos')
     categoria = models.ForeignKey(Categoria, null=True, blank=True, on_delete=models.SET_NULL, related_name='productos')
     codigo_sku = models.CharField(max_length=50, unique=True)
+    codigo_barras = models.CharField(max_length=50, null=True, blank=True, unique=True, help_text='El que trae la caja de fábrica (EAN o UPC). Al buscarlo en ?q= aparece el producto.')
     nombre = models.CharField(max_length=255)
     marca = models.CharField(max_length=100, blank=True)
     modelo = models.CharField(max_length=100, blank=True)

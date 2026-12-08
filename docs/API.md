@@ -288,7 +288,7 @@ V = `vendedor`, J = `jefe_ventas`, A = `admin`. El admin puede todo.
 | Ruta | Leer | Crear y editar | Borrar | Filtros |
 |---|:-:|:-:|:-:|---|
 | `/tienda/productos/`, `/tienda/sucursales/` | público | | | |
-| `/productos/` | V J A | J A | A | `q`, `tipo`, `categoria`, `marca`, `plataforma`, `activo`, `ubicacion`, `agotado`, `orden=disponibles` |
+| `/productos/` | V J A | J A | A | `q` (texto, SKU o código de barras exacto), `tipo`, `categoria`, `marca`, `plataforma`, `activo`, `ubicacion`, `agotado`, `orden=disponibles` |
 | `/productos/{id}/stock/` | V J A | | | |
 | `/productos/{id}/fotos/` | | J A | J A | |
 | `/productos/{id}/fotos/{foto_id}/principal/` | | J A | | |

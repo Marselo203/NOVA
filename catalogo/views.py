@@ -12,7 +12,7 @@ from config.api import FiltrosMixin
 from config.permisos import ESCRITURA, JEFE, LECTURA, VENDEDOR, es_admin, permitir
 from inventario.models import EstadoItem, Item
 
-from .models import MAX_FOTOS, Categoria, HistorialPrecio, Plataforma, Producto, ProductoFoto, TipoProducto
+from .models import MAX_FOTOS, Categoria, HistorialPrecio, Plataforma, Producto, ProductoFoto, TipoProducto, normalizar_barras
 from .serializers import CategoriaSerializer, HistorialPrecioSerializer, PlataformaSerializer, ProductoFotoSerializer, ProductoSerializer, TipoProductoSerializer
 from .stock import agotados, stock_por_ubicacion, sucursales_activas
 
@@ -50,7 +50,7 @@ class StockUbicacionSerializer(serializers.Serializer):
 
 
 class ProductoViewSet(FiltrosMixin, viewsets.ModelViewSet):
-    """?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+    """?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.
     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock."""
     queryset = Producto.objects.select_related('tipo', 'videojuego', 'consola').prefetch_related('plataformas', 'fotos').order_by('nombre')
     serializer_class = ProductoSerializer
@@ -72,6 +72,7 @@ class ProductoViewSet(FiltrosMixin, viewsets.ModelViewSet):
                 Q(palabras_clave=SearchQuery(q, config='spanish', search_type='websearch'))
                 | Q(codigo_sku__icontains=q)
                 | Q(nombre__icontains=q)
+                | Q(codigo_barras=normalizar_barras(q))
             )
         return qs
 

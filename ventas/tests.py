@@ -385,6 +385,18 @@ MEDIA_PRUEBAS = tempfile.mkdtemp()
 
 
 class CompraEnDolaresTest(Base):
+    def test_codigo_de_barras(self):
+        a, b = self.crear_producto('VJ-A', '100'), self.crear_producto('VJ-B', '100')
+        self.assertIsNone(a['codigo_barras'])  # varios productos pueden no tenerlo
+        cambiar = lambda p, codigo: self.client.patch(f'/api/productos/{p["id"]}/', {'codigo_barras': codigo}, format='json')
+        self.assertEqual(cambiar(a, '0045496590420').data['codigo_barras'], '045496590420')
+        for leido in ('045496590420', '0045496590420'):  # UPC de 12 dígitos y el mismo como EAN-13
+            self.assertEqual([p['id'] for p in self.client.get(f'/api/productos/?q={leido}').data['results']], [a['id']])
+            self.assertEqual(cambiar(b, leido).status_code, 400)
+        self.assertEqual(self.client.get('/api/productos/?q=04549659').data['count'], 0)  # a medias no vale
+        self.assertIsNone(cambiar(a, None).data['codigo_barras'])
+        self.assertEqual(cambiar(b, '045496590420').status_code, 200)
+
     def test_costo_en_dolares(self):
         prod = self.crear_producto('ZEL', '500.00')
         prov = self.post('/api/proveedores/', {'nombre': 'P', 'tipo_cambio': '12.35'})

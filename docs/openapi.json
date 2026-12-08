@@ -1692,7 +1692,7 @@
   "/api/productos/": {
    "get": {
     "operationId": "productos_list",
-    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
     "parameters": [
      {
       "in": "query",
@@ -1799,7 +1799,7 @@
    },
    "post": {
     "operationId": "productos_create",
-    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
     "tags": [
      "productos"
     ],
@@ -1835,7 +1835,7 @@
   "/api/productos/{id}/": {
    "get": {
     "operationId": "productos_retrieve",
-    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
     "parameters": [
      {
       "in": "path",
@@ -1870,7 +1870,7 @@
    },
    "put": {
     "operationId": "productos_update",
-    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
     "parameters": [
      {
       "in": "path",
@@ -1915,7 +1915,7 @@
    },
    "patch": {
     "operationId": "productos_partial_update",
-    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
     "parameters": [
      {
       "in": "path",
@@ -1959,7 +1959,7 @@
    },
    "delete": {
     "operationId": "productos_destroy",
-    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
     "parameters": [
      {
       "in": "path",
@@ -5252,6 +5252,13 @@
     "type": "object",
     "description": "Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual).",
     "properties": {
+     "codigo_barras": {
+      "type": "string",
+      "nullable": true,
+      "minLength": 1,
+      "description": "El que trae la caja de fábrica (EAN o UPC). null = sin código.",
+      "maxLength": 50
+     },
      "videojuego": {
       "allOf": [
        {
@@ -5494,6 +5501,12 @@
       "type": "integer",
       "readOnly": true
      },
+     "codigo_barras": {
+      "type": "string",
+      "nullable": true,
+      "description": "El que trae la caja de fábrica (EAN o UPC). null = sin código.",
+      "maxLength": 50
+     },
      "videojuego": {
       "allOf": [
        {
@@ -5734,6 +5747,13 @@
     "type": "object",
     "description": "Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual).",
     "properties": {
+     "codigo_barras": {
+      "type": "string",
+      "nullable": true,
+      "minLength": 1,
+      "description": "El que trae la caja de fábrica (EAN o UPC). null = sin código.",
+      "maxLength": 50
+     },
      "videojuego": {
       "allOf": [
        {
