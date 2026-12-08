@@ -876,7 +876,7 @@ export interface components {
             /** Format: decimal */
             tipo_cambio?: string | null;
             producto: number;
-            cambio?: number | null;
+            readonly cambio: number | null;
         };
         CompraDetalleRequest: {
             /** @default false */
@@ -892,7 +892,6 @@ export interface components {
             /** Format: decimal */
             tipo_cambio?: string | null;
             producto: number;
-            cambio?: number | null;
         };
         /**
          * @description * `pendiente` - Pendiente

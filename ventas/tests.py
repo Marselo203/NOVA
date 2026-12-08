@@ -418,6 +418,11 @@ class CompraEnDolaresTest(Base):
         cambio = self.post(f'/api/compras/{c["id"]}/cambiar/', {'devueltos': ['ZEL-0001'], 'nuevos': [{'producto': prod['id'], 'cantidad': 1, 'precio_usd': '30.10', 'tipo_cambio': '14.00'}]})
         self.assertEqual(cambio['diferencia'], '49.66')  # 421,40 - 371,74
 
+        # Lo que una integración puede mandar mal: campo interno (se ignora) y filtros imposibles (400, no 500).
+        self.assertIsNone(comprar(precio_unitario_compra='1.00', cambio=cambio['id'])['detalles'][0]['cambio'])
+        for url in ('ventas/?vendedor=abc', 'ventas/?desde=mal', 'dashboard/?desde=mal', 'productos/?ubicacion=x'):
+            self.assertEqual(self.client.get(f'/api/{url}').status_code, 400, url)
+
         comprar(400, precio_usd='30.00')
         comprar(400, precio_usd='30.00', tipo_cambio='0')
         comprar(400, precio_usd='-1', tipo_cambio='12.35')

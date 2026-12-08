@@ -1,0 +1,6914 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "CITRIC API",
+  "version": "1.0.0",
+  "description": "Catálogo, inventario por unidad, compras y ventas. Autenticación: JWT (`/api/auth/token/`)."
+ },
+ "servers": [
+  {
+   "url": "https://api-production-5a4c4ab7.up.railway.app",
+   "description": "Producción"
+  },
+  {
+   "url": "http://localhost:8001",
+   "description": "Local"
+  }
+ ],
+ "paths": {
+  "/api/auth/token/": {
+   "post": {
+    "operationId": "auth_token_create",
+    "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+    "tags": [
+     "auth"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TokenObtainPairRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenObtainPair"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/auth/token/refresh/": {
+   "post": {
+    "operationId": "auth_token_refresh_create",
+    "description": "Takes a refresh type JSON web token and returns an access type JSON web\ntoken if the refresh token is valid.",
+    "tags": [
+     "auth"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TokenRefreshRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenRefresh"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/auth/yo/": {
+   "get": {
+    "operationId": "auth_yo_retrieve",
+    "description": "Usuario actual y sus roles, para que las apps muestren solo lo permitido.",
+    "tags": [
+     "auth"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Yo"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/categorias/": {
+   "get": {
+    "operationId": "categorias_list",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "padre",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "raiz",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "categorias"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedCategoriaList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "categorias_create",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "tags": [
+     "categorias"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CategoriaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Categoria"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/categorias/{id}/": {
+   "get": {
+    "operationId": "categorias_retrieve",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este categoria.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "categorias"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Categoria"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "categorias_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este categoria.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "categorias"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CategoriaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Categoria"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "categorias_partial_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este categoria.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "categorias"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedCategoriaRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Categoria"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "delete": {
+    "operationId": "categorias_destroy",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este categoria.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "categorias"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No response body"
+     }
+    }
+   }
+  },
+  "/api/compras/": {
+   "get": {
+    "operationId": "compras_list",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "estado",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hasta",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "proveedor",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ubicacion",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "compras"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedCompraList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "compras_create",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "tags": [
+     "compras"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompraRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Compra"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/compras/{id}/": {
+   "get": {
+    "operationId": "compras_retrieve",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este compra.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "compras"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Compra"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/compras/{id}/cambiar/": {
+   "post": {
+    "operationId": "compras_cambiar_create",
+    "description": "Entrega piezas de la compra al proveedor y registra lo que da a cambio (mismo producto u otros).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este compra.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "compras"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CambioCompraRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CambioCompra"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/compras/{id}/cancelar/": {
+   "post": {
+    "operationId": "compras_cancelar_create",
+    "description": "Quita del inventario las unidades de la compra. Solo si no tiene cambios y ninguna pieza se vendió, reservó ni traspasó.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este compra.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "compras"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Compra"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/contactos/": {
+   "get": {
+    "operationId": "contactos_list",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "proveedor",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "contactos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedContactoList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "contactos_create",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "tags": [
+     "contactos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ContactoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Contacto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/contactos/{id}/": {
+   "get": {
+    "operationId": "contactos_retrieve",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este contacto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "contactos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Contacto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "contactos_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este contacto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "contactos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ContactoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Contacto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "contactos_partial_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este contacto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "contactos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedContactoRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Contacto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "delete": {
+    "operationId": "contactos_destroy",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este contacto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "contactos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No response body"
+     }
+    }
+   }
+  },
+  "/api/dashboard/": {
+   "get": {
+    "operationId": "dashboard_list",
+    "description": "Métricas del periodo. Un vendedor solo ve sus propias ventas y no ve la ganancia.",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hasta",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sucursal",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "umbral",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Stock bajo: <= umbral (por defecto 2)."
+     }
+    ],
+    "tags": [
+     "dashboard"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Dashboard"
+         }
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/historial-precios/": {
+   "get": {
+    "operationId": "historial_precios_list",
+    "description": "Solo consulta: se registra solo al crear un producto o cambiar sus precios.",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hasta",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "producto",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "usuario",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "historial-precios"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedHistorialPrecioList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/historial-precios/{id}/": {
+   "get": {
+    "operationId": "historial_precios_retrieve",
+    "description": "Solo consulta: se registra solo al crear un producto o cambiar sus precios.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este historial precio.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "historial-precios"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HistorialPrecio"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/inventario/": {
+   "get": {
+    "operationId": "inventario_list",
+    "description": "Las unidades nacen con las compras; aquí solo se consultan y se edita su estado o notas.",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "codigo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "compra",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "estado",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "producto",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "segunda_mano",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ubicacion",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "inventario"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedItemList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/inventario/{id}/": {
+   "get": {
+    "operationId": "inventario_retrieve",
+    "description": "Las unidades nacen con las compras; aquí solo se consultan y se edita su estado o notas.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este item.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "inventario"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Item"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "inventario_update",
+    "description": "Las unidades nacen con las compras; aquí solo se consultan y se edita su estado o notas.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este item.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "inventario"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Item"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "inventario_partial_update",
+    "description": "Las unidades nacen con las compras; aquí solo se consultan y se edita su estado o notas.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este item.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "inventario"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedItemRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Item"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/plataformas/": {
+   "get": {
+    "operationId": "plataformas_list",
+    "parameters": [
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "plataformas"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedPlataformaList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "plataformas_create",
+    "tags": [
+     "plataformas"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlataformaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Plataforma"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/plataformas/{id}/": {
+   "get": {
+    "operationId": "plataformas_retrieve",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este plataforma.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "plataformas"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Plataforma"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "plataformas_update",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este plataforma.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "plataformas"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlataformaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Plataforma"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "plataformas_partial_update",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este plataforma.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "plataformas"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedPlataformaRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Plataforma"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "delete": {
+    "operationId": "plataformas_destroy",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este plataforma.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "plataformas"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No response body"
+     }
+    }
+   }
+  },
+  "/api/producto-proveedor/": {
+   "get": {
+    "operationId": "producto_proveedor_list",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "producto",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "proveedor",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "producto-proveedor"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedProductoProveedorList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "producto_proveedor_create",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "tags": [
+     "producto-proveedor"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProductoProveedorRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProductoProveedor"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/producto-proveedor/{id}/": {
+   "get": {
+    "operationId": "producto_proveedor_retrieve",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto proveedor.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "producto-proveedor"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProductoProveedor"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "producto_proveedor_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto proveedor.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "producto-proveedor"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProductoProveedorRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProductoProveedor"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "producto_proveedor_partial_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto proveedor.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "producto-proveedor"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedProductoProveedorRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProductoProveedor"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "delete": {
+    "operationId": "producto_proveedor_destroy",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto proveedor.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "producto-proveedor"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No response body"
+     }
+    }
+   }
+  },
+  "/api/productos/": {
+   "get": {
+    "operationId": "productos_list",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "activo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "agotado",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "categoria",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "marca",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "orden",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "plataforma",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tipo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ubicacion",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "productos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedProductoList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "productos_create",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "tags": [
+     "productos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProductoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Producto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/productos/{id}/": {
+   "get": {
+    "operationId": "productos_retrieve",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "productos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Producto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "productos_update",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "productos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProductoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Producto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "productos_partial_update",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "productos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedProductoRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Producto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "delete": {
+    "operationId": "productos_destroy",
+    "description": "?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.\n?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "productos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No response body"
+     }
+    }
+   }
+  },
+  "/api/productos/{id}/fotos/": {
+   "post": {
+    "operationId": "productos_fotos_create",
+    "description": "Agrega una foto en la primera posición libre (máx. 3).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "productos"
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/ProductoFotoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProductoFoto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/productos/{id}/fotos/{foto_id}/": {
+   "delete": {
+    "operationId": "productos_fotos_destroy",
+    "description": "Si se borra la principal, la siguiente pasa a serlo.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "foto_id",
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d+$"
+      },
+      "required": true
+     },
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "productos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No response body"
+     }
+    }
+   }
+  },
+  "/api/productos/{id}/fotos/{foto_id}/principal/": {
+   "post": {
+    "operationId": "productos_fotos_principal_create",
+    "description": "Pone esta foto primera; las demás conservan su orden relativo.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "foto_id",
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d+$"
+      },
+      "required": true
+     },
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto.",
+      "required": true
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "productos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedProductoFotoList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/productos/{id}/stock/": {
+   "get": {
+    "operationId": "productos_stock_list",
+    "description": "Piezas disponibles de este producto en cada ubicación.",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "activo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "agotado",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "categoria",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este producto.",
+      "required": true
+     },
+     {
+      "in": "query",
+      "name": "marca",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "orden",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "plataforma",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tipo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ubicacion",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "productos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedStockUbicacionList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/proveedores/": {
+   "get": {
+    "operationId": "proveedores_list",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "activo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "proveedores"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedProveedorList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "proveedores_create",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "tags": [
+     "proveedores"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProveedorRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Proveedor"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/proveedores/{id}/": {
+   "get": {
+    "operationId": "proveedores_retrieve",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este proveedor.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "proveedores"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Proveedor"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "proveedores_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este proveedor.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "proveedores"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProveedorRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Proveedor"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "proveedores_partial_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este proveedor.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "proveedores"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedProveedorRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Proveedor"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "delete": {
+    "operationId": "proveedores_destroy",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este proveedor.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "proveedores"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No response body"
+     }
+    }
+   }
+  },
+  "/api/tienda/productos/": {
+   "get": {
+    "operationId": "tienda_productos_list",
+    "description": "Catálogo público: productos activos, del más nuevo al más antiguo.",
+    "parameters": [
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "tienda"
+    ],
+    "security": [
+     {}
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedProductoTiendaList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/tienda/sucursales/": {
+   "get": {
+    "operationId": "tienda_sucursales_list",
+    "parameters": [
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "tienda"
+    ],
+    "security": [
+     {}
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedSucursalTiendaList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/tipos/": {
+   "get": {
+    "operationId": "tipos_list",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "activo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "tipos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedTipoProductoList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "tipos_create",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "tags": [
+     "tipos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TipoProductoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TipoProducto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/tipos/{id}/": {
+   "get": {
+    "operationId": "tipos_retrieve",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este tipo producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "tipos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TipoProducto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "tipos_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este tipo producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "tipos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TipoProductoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TipoProducto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "tipos_partial_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este tipo producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "tipos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedTipoProductoRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TipoProducto"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "delete": {
+    "operationId": "tipos_destroy",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este tipo producto.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "tipos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No response body"
+     }
+    }
+   }
+  },
+  "/api/traspasos/": {
+   "get": {
+    "operationId": "traspasos_list",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "destino",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hasta",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "origen",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "traspasos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedTraspasoList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "traspasos_create",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "tags": [
+     "traspasos"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TraspasoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Traspaso"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/traspasos/{id}/": {
+   "get": {
+    "operationId": "traspasos_retrieve",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este traspaso.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "traspasos"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Traspaso"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/ubicaciones/": {
+   "get": {
+    "operationId": "ubicaciones_list",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "activo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tipo",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "ubicaciones"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedUbicacionList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "ubicaciones_create",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "tags": [
+     "ubicaciones"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UbicacionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ubicacion"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/ubicaciones/{id}/": {
+   "get": {
+    "operationId": "ubicaciones_retrieve",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este ubicacion.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "ubicaciones"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ubicacion"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "ubicaciones_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este ubicacion.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "ubicaciones"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UbicacionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ubicacion"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "ubicaciones_partial_update",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este ubicacion.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "ubicaciones"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedUbicacionRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ubicacion"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "delete": {
+    "operationId": "ubicaciones_destroy",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este ubicacion.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "ubicaciones"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No response body"
+     }
+    }
+   }
+  },
+  "/api/usuarios/": {
+   "get": {
+    "operationId": "usuarios_list",
+    "description": "Solo admin. Los usuarios no se borran (tienen historial): se desactivan.",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "activo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "rol",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "usuarios"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedUsuarioList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "usuarios_create",
+    "description": "Solo admin. Los usuarios no se borran (tienen historial): se desactivan.",
+    "tags": [
+     "usuarios"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsuarioRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Usuario"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/usuarios/{id}/": {
+   "get": {
+    "operationId": "usuarios_retrieve",
+    "description": "Solo admin. Los usuarios no se borran (tienen historial): se desactivan.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este usuario.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "usuarios"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Usuario"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "put": {
+    "operationId": "usuarios_update",
+    "description": "Solo admin. Los usuarios no se borran (tienen historial): se desactivan.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este usuario.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "usuarios"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsuarioRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Usuario"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "patch": {
+    "operationId": "usuarios_partial_update",
+    "description": "Solo admin. Los usuarios no se borran (tienen historial): se desactivan.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este usuario.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "usuarios"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchedUsuarioRequest"
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Usuario"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/ventas/": {
+   "get": {
+    "operationId": "ventas_list",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "estado",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hasta",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Un número de página dentro del conjunto de resultados paginado.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "required": false,
+      "in": "query",
+      "description": "Número de resultados a devolver por página.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sucursal",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tipo",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "vendedor",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "ventas"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedVentaList"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   },
+   "post": {
+    "operationId": "ventas_create",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "tags": [
+     "ventas"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VentaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Venta"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/ventas/{id}/": {
+   "get": {
+    "operationId": "ventas_retrieve",
+    "description": "`filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor).",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este venta.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "ventas"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Venta"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/ventas/{id}/anular/": {
+   "post": {
+    "operationId": "ventas_anular_create",
+    "description": "Corrige una venta mal registrada: las piezas vuelven a \"disponible\". No aplica si ya tuvo cambios.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este venta.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "ventas"
+    ],
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Venta"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  },
+  "/api/ventas/{id}/cambiar/": {
+   "post": {
+    "operationId": "ventas_cambiar_create",
+    "description": "El cliente entrega piezas de esta venta y se lleva otras; paga la diferencia si la hay.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Un valor de entero único que identifique este venta.",
+      "required": true
+     }
+    ],
+    "tags": [
+     "ventas"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CambioVentaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "security": [
+     {
+      "jwtAuth": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CambioVenta"
+        }
+       }
+      },
+      "description": ""
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "CambioCompra": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "devueltos": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "nuevos": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CompraDetalle"
+      }
+     },
+     "usuario_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "fecha": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "motivo": {
+      "type": "string"
+     },
+     "valor_devuelto": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+      "readOnly": true
+     },
+     "valor_nuevo": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+      "readOnly": true
+     },
+     "diferencia": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+      "readOnly": true
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     },
+     "compra": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "ubicacion": {
+      "type": "integer",
+      "description": "Destino de lo recibido. Por defecto, el de la compra."
+     },
+     "usuario": {
+      "type": "integer",
+      "readOnly": true
+     }
+    },
+    "required": [
+     "compra",
+     "created_at",
+     "devueltos",
+     "diferencia",
+     "id",
+     "nuevos",
+     "usuario",
+     "usuario_nombre",
+     "valor_devuelto",
+     "valor_nuevo"
+    ]
+   },
+   "CambioCompraRequest": {
+    "type": "object",
+    "properties": {
+     "devueltos": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "nuevos": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CompraDetalleRequest"
+      }
+     },
+     "fecha": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "motivo": {
+      "type": "string"
+     },
+     "ubicacion": {
+      "type": "integer",
+      "description": "Destino de lo recibido. Por defecto, el de la compra."
+     }
+    },
+    "required": [
+     "devueltos",
+     "nuevos"
+    ]
+   },
+   "CambioVenta": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "piezas_devueltas": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "readOnly": true
+     },
+     "piezas_nuevas": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "readOnly": true
+     },
+     "usuario_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "fecha": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "motivo": {
+      "type": "string"
+     },
+     "valor_devuelto": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+      "readOnly": true
+     },
+     "valor_nuevo": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+      "readOnly": true
+     },
+     "diferencia": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+      "readOnly": true
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     },
+     "venta": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "usuario": {
+      "type": "integer",
+      "readOnly": true
+     }
+    },
+    "required": [
+     "created_at",
+     "diferencia",
+     "id",
+     "piezas_devueltas",
+     "piezas_nuevas",
+     "usuario",
+     "usuario_nombre",
+     "valor_devuelto",
+     "valor_nuevo",
+     "venta"
+    ]
+   },
+   "CambioVentaRequest": {
+    "type": "object",
+    "properties": {
+     "devueltos": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "writeOnly": true
+     },
+     "nuevos": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LineaVentaRequest"
+      },
+      "writeOnly": true
+     },
+     "fecha": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "motivo": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "devueltos",
+     "nuevos"
+    ]
+   },
+   "Categoria": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "nombre": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "padre": {
+      "type": "integer",
+      "nullable": true
+     }
+    },
+    "required": [
+     "id",
+     "nombre"
+    ]
+   },
+   "CategoriaRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "padre": {
+      "type": "integer",
+      "nullable": true
+     }
+    },
+    "required": [
+     "nombre"
+    ]
+   },
+   "Compra": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "detalles": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CompraDetalle"
+      }
+     },
+     "cambios": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CambioCompra"
+      },
+      "readOnly": true
+     },
+     "proveedor_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "fecha_compra": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "numero_factura": {
+      "type": "string",
+      "readOnly": true
+     },
+     "total": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+      "readOnly": true
+     },
+     "estado": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/CompraEstadoEnum"
+       }
+      ],
+      "readOnly": true
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     },
+     "proveedor": {
+      "type": "integer"
+     },
+     "ubicacion": {
+      "type": "integer",
+      "description": "Destino de las piezas compradas."
+     }
+    },
+    "required": [
+     "cambios",
+     "created_at",
+     "detalles",
+     "estado",
+     "id",
+     "numero_factura",
+     "proveedor",
+     "proveedor_nombre",
+     "total",
+     "ubicacion"
+    ]
+   },
+   "CompraDetalle": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "producto_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "readOnly": true
+     },
+     "cantidad": {
+      "type": "integer",
+      "maximum": 2147483647,
+      "minimum": 0
+     },
+     "precio_unitario_compra": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "description": "Siempre en Bs. Si hay `precio_usd`, lo calcula el servidor."
+     },
+     "precio_usd": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,5}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "tipo_cambio": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "producto": {
+      "type": "integer"
+     },
+     "cambio": {
+      "type": "integer",
+      "readOnly": true,
+      "nullable": true
+     }
+    },
+    "required": [
+     "cambio",
+     "cantidad",
+     "id",
+     "items",
+     "producto",
+     "producto_nombre"
+    ]
+   },
+   "CompraDetalleRequest": {
+    "type": "object",
+    "properties": {
+     "segunda_mano": {
+      "type": "boolean",
+      "writeOnly": true,
+      "default": false
+     },
+     "cantidad": {
+      "type": "integer",
+      "maximum": 2147483647,
+      "minimum": 0
+     },
+     "precio_unitario_compra": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "description": "Siempre en Bs. Si hay `precio_usd`, lo calcula el servidor."
+     },
+     "precio_usd": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,5}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "tipo_cambio": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "producto": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "cantidad",
+     "producto"
+    ]
+   },
+   "CompraEstadoEnum": {
+    "enum": [
+     "pendiente",
+     "completada",
+     "cancelada"
+    ],
+    "type": "string",
+    "description": "* `pendiente` - Pendiente\n* `completada` - Completada\n* `cancelada` - Cancelada"
+   },
+   "CompraRequest": {
+    "type": "object",
+    "properties": {
+     "detalles": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CompraDetalleRequest"
+      }
+     },
+     "fecha_compra": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "proveedor": {
+      "type": "integer"
+     },
+     "ubicacion": {
+      "type": "integer",
+      "description": "Destino de las piezas compradas."
+     }
+    },
+    "required": [
+     "detalles",
+     "proveedor",
+     "ubicacion"
+    ]
+   },
+   "ConsolaExt": {
+    "type": "object",
+    "properties": {
+     "almacenamiento": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "cant_controles": {
+      "type": "integer",
+      "maximum": 32767,
+      "minimum": 0,
+      "nullable": true
+     }
+    }
+   },
+   "ConsolaExtRequest": {
+    "type": "object",
+    "properties": {
+     "almacenamiento": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "cant_controles": {
+      "type": "integer",
+      "maximum": 32767,
+      "minimum": 0,
+      "nullable": true
+     }
+    }
+   },
+   "Contacto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "nombre": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "telefono": {
+      "type": "string",
+      "maxLength": 20
+     },
+     "correo": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "email",
+        "maxLength": 100
+       },
+       {
+        "type": "string",
+        "maxLength": 0
+       }
+      ]
+     },
+     "principal": {
+      "type": "boolean",
+      "default": false
+     },
+     "proveedor": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "nombre",
+     "proveedor"
+    ]
+   },
+   "ContactoRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "telefono": {
+      "type": "string",
+      "maxLength": 20
+     },
+     "correo": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "email",
+        "maxLength": 100
+       },
+       {
+        "type": "string",
+        "maxLength": 0
+       }
+      ]
+     },
+     "principal": {
+      "type": "boolean",
+      "default": false
+     },
+     "proveedor": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "nombre",
+     "proveedor"
+    ]
+   },
+   "Dashboard": {
+    "type": "object",
+    "properties": {
+     "desde": {
+      "type": "string",
+      "format": "date"
+     },
+     "hasta": {
+      "type": "string",
+      "format": "date"
+     },
+     "ventas": {
+      "$ref": "#/components/schemas/_Total"
+     },
+     "ventas_hoy": {
+      "$ref": "#/components/schemas/_Total"
+     },
+     "ticket_promedio": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$"
+     },
+     "ganancia": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$",
+      "nullable": true,
+      "description": "Solo jefe/admin."
+     },
+     "cambios": {
+      "type": "integer"
+     },
+     "por_dia": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/_Dia"
+      }
+     },
+     "por_sucursal": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/_Nombre"
+      }
+     },
+     "por_vendedor": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/_Nombre"
+      }
+     },
+     "top_productos": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/_Producto"
+      }
+     },
+     "stock_por_ubicacion": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/_Stock"
+      }
+     },
+     "stock_bajo": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/_StockBajo"
+      }
+     },
+     "reponer": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/_Reponer"
+      }
+     }
+    },
+    "required": [
+     "cambios",
+     "desde",
+     "ganancia",
+     "hasta",
+     "por_dia",
+     "por_sucursal",
+     "por_vendedor",
+     "reponer",
+     "stock_bajo",
+     "stock_por_ubicacion",
+     "ticket_promedio",
+     "top_productos",
+     "ventas",
+     "ventas_hoy"
+    ]
+   },
+   "Disponibilidad": {
+    "type": "object",
+    "properties": {
+     "sucursal": {
+      "type": "integer"
+     },
+     "segunda_mano": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "segunda_mano",
+     "sucursal"
+    ]
+   },
+   "HistorialPrecio": {
+    "type": "object",
+    "description": "Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual).",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "producto_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "usuario_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "fecha": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     },
+     "precio_unitario_anterior": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "precio_unitario": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "precio_mayor_anterior": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "precio_mayor": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "producto": {
+      "type": "integer"
+     },
+     "usuario": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "fecha",
+     "id",
+     "precio_unitario",
+     "producto",
+     "producto_nombre",
+     "usuario",
+     "usuario_nombre"
+    ]
+   },
+   "Item": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "producto_sku": {
+      "type": "string",
+      "readOnly": true
+     },
+     "producto_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "ubicacion_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "codigo_unico": {
+      "type": "string",
+      "readOnly": true
+     },
+     "estado": {
+      "$ref": "#/components/schemas/ItemEstadoEnum"
+     },
+     "segunda_mano": {
+      "type": "boolean"
+     },
+     "num_serie_fabricante": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "fecha_entrada": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     },
+     "fecha_venta": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true,
+      "nullable": true
+     },
+     "notas": {
+      "type": "string"
+     },
+     "producto": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "ubicacion": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "compra_detalle": {
+      "type": "integer",
+      "readOnly": true,
+      "nullable": true
+     },
+     "cambio_compra": {
+      "type": "integer",
+      "readOnly": true,
+      "nullable": true
+     }
+    },
+    "required": [
+     "cambio_compra",
+     "codigo_unico",
+     "compra_detalle",
+     "fecha_entrada",
+     "fecha_venta",
+     "id",
+     "producto",
+     "producto_nombre",
+     "producto_sku",
+     "ubicacion",
+     "ubicacion_nombre"
+    ]
+   },
+   "ItemEstadoEnum": {
+    "enum": [
+     "disponible",
+     "vendido",
+     "reservado",
+     "defectuoso",
+     "devuelto",
+     "devuelto_proveedor"
+    ],
+    "type": "string",
+    "description": "* `disponible` - Disponible\n* `vendido` - Vendido\n* `reservado` - Reservado\n* `defectuoso` - Defectuoso\n* `devuelto` - Devuelto\n* `devuelto_proveedor` - Devuelto Proveedor"
+   },
+   "ItemRequest": {
+    "type": "object",
+    "properties": {
+     "estado": {
+      "$ref": "#/components/schemas/ItemEstadoEnum"
+     },
+     "segunda_mano": {
+      "type": "boolean"
+     },
+     "num_serie_fabricante": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "notas": {
+      "type": "string"
+     }
+    }
+   },
+   "LineaVenta": {
+    "type": "object",
+    "properties": {
+     "codigo_unico": {
+      "type": "string"
+     },
+     "precio_unitario_aplicado": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "descuento": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "default": "0.00"
+     }
+    },
+    "required": [
+     "codigo_unico"
+    ]
+   },
+   "LineaVentaRequest": {
+    "type": "object",
+    "properties": {
+     "codigo_unico": {
+      "type": "string",
+      "minLength": 1
+     },
+     "precio_unitario_aplicado": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "descuento": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "default": "0.00"
+     }
+    },
+    "required": [
+     "codigo_unico"
+    ]
+   },
+   "PaginatedCategoriaList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Categoria"
+      }
+     }
+    }
+   },
+   "PaginatedCompraList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Compra"
+      }
+     }
+    }
+   },
+   "PaginatedContactoList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Contacto"
+      }
+     }
+    }
+   },
+   "PaginatedHistorialPrecioList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/HistorialPrecio"
+      }
+     }
+    }
+   },
+   "PaginatedItemList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Item"
+      }
+     }
+    }
+   },
+   "PaginatedPlataformaList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Plataforma"
+      }
+     }
+    }
+   },
+   "PaginatedProductoFotoList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ProductoFoto"
+      }
+     }
+    }
+   },
+   "PaginatedProductoList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Producto"
+      }
+     }
+    }
+   },
+   "PaginatedProductoProveedorList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ProductoProveedor"
+      }
+     }
+    }
+   },
+   "PaginatedProductoTiendaList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ProductoTienda"
+      }
+     }
+    }
+   },
+   "PaginatedProveedorList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Proveedor"
+      }
+     }
+    }
+   },
+   "PaginatedStockUbicacionList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StockUbicacion"
+      }
+     }
+    }
+   },
+   "PaginatedSucursalTiendaList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SucursalTienda"
+      }
+     }
+    }
+   },
+   "PaginatedTipoProductoList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TipoProducto"
+      }
+     }
+    }
+   },
+   "PaginatedTraspasoList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Traspaso"
+      }
+     }
+    }
+   },
+   "PaginatedUbicacionList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Ubicacion"
+      }
+     }
+    }
+   },
+   "PaginatedUsuarioList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Usuario"
+      }
+     }
+    }
+   },
+   "PaginatedVentaList": {
+    "type": "object",
+    "required": [
+     "count",
+     "results"
+    ],
+    "properties": {
+     "count": {
+      "type": "integer",
+      "example": 123
+     },
+     "next": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=4"
+     },
+     "previous": {
+      "type": "string",
+      "nullable": true,
+      "format": "uri",
+      "example": "http://api.example.org/accounts/?page=2"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Venta"
+      }
+     }
+    }
+   },
+   "PatchedCategoriaRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "padre": {
+      "type": "integer",
+      "nullable": true
+     }
+    }
+   },
+   "PatchedContactoRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "telefono": {
+      "type": "string",
+      "maxLength": 20
+     },
+     "correo": {
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "email",
+        "maxLength": 100
+       },
+       {
+        "type": "string",
+        "maxLength": 0
+       }
+      ]
+     },
+     "principal": {
+      "type": "boolean",
+      "default": false
+     },
+     "proveedor": {
+      "type": "integer"
+     }
+    }
+   },
+   "PatchedItemRequest": {
+    "type": "object",
+    "properties": {
+     "estado": {
+      "$ref": "#/components/schemas/ItemEstadoEnum"
+     },
+     "segunda_mano": {
+      "type": "boolean"
+     },
+     "num_serie_fabricante": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "notas": {
+      "type": "string"
+     }
+    }
+   },
+   "PatchedPlataformaRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+     }
+    }
+   },
+   "PatchedProductoProveedorRequest": {
+    "type": "object",
+    "properties": {
+     "precio_compra_actual": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "codigo_proveedor": {
+      "type": "string",
+      "maxLength": 50
+     },
+     "producto": {
+      "type": "integer"
+     },
+     "proveedor": {
+      "type": "integer"
+     }
+    }
+   },
+   "PatchedProductoRequest": {
+    "type": "object",
+    "description": "Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual).",
+    "properties": {
+     "videojuego": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/VideojuegoExtRequest"
+       }
+      ],
+      "nullable": true
+     },
+     "consola": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ConsolaExtRequest"
+       }
+      ],
+      "nullable": true
+     },
+     "codigo_sku": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+     },
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+     },
+     "marca": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "modelo": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "descripcion": {
+      "type": "string"
+     },
+     "contenido": {
+      "nullable": true
+     },
+     "precio_unitario": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "precio_mayor": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "precio_segunda_mano": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true,
+      "description": "Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal."
+     },
+     "precio_compra_referencia": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "activo": {
+      "type": "boolean"
+     },
+     "tipo": {
+      "type": "integer"
+     },
+     "categoria": {
+      "type": "integer",
+      "nullable": true
+     },
+     "plataformas": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    }
+   },
+   "PatchedProveedorRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+     },
+     "fecha_contacto": {
+      "type": "string",
+      "format": "date",
+      "nullable": true
+     },
+     "activo": {
+      "type": "boolean"
+     },
+     "tipo_cambio": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+      "nullable": true,
+      "description": "Bs por dólar con este proveedor. Es el valor inicial de sus próximas compras."
+     }
+    }
+   },
+   "PatchedTipoProductoRequest": {
+    "type": "object",
+    "properties": {
+     "codigo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "pattern": "^[-a-zA-Z0-9_]+$"
+     },
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "activo": {
+      "type": "boolean"
+     }
+    }
+   },
+   "PatchedUbicacionRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "tipo": {
+      "$ref": "#/components/schemas/UbicacionTipoEnum"
+     },
+     "direccion": {
+      "type": "string",
+      "maxLength": 255
+     },
+     "horario": {
+      "type": "string",
+      "description": "Se muestra en la tienda pública.",
+      "maxLength": 255
+     },
+     "activo": {
+      "type": "boolean"
+     }
+    }
+   },
+   "PatchedUsuarioRequest": {
+    "type": "object",
+    "properties": {
+     "username": {
+      "type": "string",
+      "minLength": 1,
+      "title": "Nombre de usuario",
+      "description": "Requerido. 150 carácteres como máximo. Únicamente letras, dígitos y @/./+/-/_ ",
+      "pattern": "^[\\w.@+-]+$",
+      "maxLength": 150
+     },
+     "first_name": {
+      "type": "string",
+      "title": "Nombre",
+      "maxLength": 150
+     },
+     "last_name": {
+      "type": "string",
+      "title": "Apellidos",
+      "maxLength": 150
+     },
+     "email": {
+      "title": "Dirección de correo electrónico",
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "email",
+        "maxLength": 254
+       },
+       {
+        "type": "string",
+        "maxLength": 0
+       }
+      ]
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Activo",
+      "description": "Indica si el usuario debe ser tratado como activo. Desmarque esta opción en lugar de borrar la cuenta."
+     },
+     "roles": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RolesEnum"
+      }
+     },
+     "password": {
+      "type": "string",
+      "writeOnly": true,
+      "minLength": 1
+     }
+    }
+   },
+   "Plataforma": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "nombre": {
+      "type": "string",
+      "maxLength": 50
+     }
+    },
+    "required": [
+     "id",
+     "nombre"
+    ]
+   },
+   "PlataformaRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+     }
+    },
+    "required": [
+     "nombre"
+    ]
+   },
+   "Producto": {
+    "type": "object",
+    "description": "Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual).",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "videojuego": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/VideojuegoExt"
+       }
+      ],
+      "nullable": true
+     },
+     "consola": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ConsolaExt"
+       }
+      ],
+      "nullable": true
+     },
+     "rubro": {
+      "type": "string",
+      "readOnly": true
+     },
+     "stock": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "stock_ubicaciones": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StockEnUbicacion"
+      },
+      "readOnly": true,
+      "description": "Piezas disponibles por ubicación; las que no aparecen están en cero."
+     },
+     "fotos": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ProductoFoto"
+      },
+      "readOnly": true
+     },
+     "codigo_sku": {
+      "type": "string",
+      "maxLength": 50
+     },
+     "nombre": {
+      "type": "string",
+      "maxLength": 255
+     },
+     "marca": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "modelo": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "descripcion": {
+      "type": "string"
+     },
+     "contenido": {
+      "nullable": true
+     },
+     "precio_unitario": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "precio_mayor": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "precio_segunda_mano": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true,
+      "description": "Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal."
+     },
+     "precio_compra_referencia": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "precio_compra_usd": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,5}(?:\\.\\d{0,2})?$",
+      "readOnly": true,
+      "nullable": true,
+      "description": "Último costo en dólares; vacío si la última compra fue en Bs."
+     },
+     "activo": {
+      "type": "boolean"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     },
+     "tipo": {
+      "type": "integer"
+     },
+     "categoria": {
+      "type": "integer",
+      "nullable": true
+     },
+     "plataformas": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "codigo_sku",
+     "created_at",
+     "fotos",
+     "id",
+     "nombre",
+     "precio_compra_usd",
+     "precio_unitario",
+     "rubro",
+     "stock",
+     "stock_ubicaciones",
+     "tipo",
+     "updated_at"
+    ]
+   },
+   "ProductoFoto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "orden": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "url": {
+      "type": "string",
+      "readOnly": true
+     }
+    },
+    "required": [
+     "id",
+     "orden",
+     "url"
+    ]
+   },
+   "ProductoFotoRequest": {
+    "type": "object",
+    "properties": {
+     "imagen": {
+      "type": "string",
+      "format": "binary",
+      "writeOnly": true,
+      "description": "Cualquier proporción: se recorta al centro en 1:1 (1000px, WebP). Máx. 10 MB."
+     }
+    },
+    "required": [
+     "imagen"
+    ]
+   },
+   "ProductoProveedor": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "producto_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "proveedor_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "precio_compra_actual": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "codigo_proveedor": {
+      "type": "string",
+      "maxLength": 50
+     },
+     "producto": {
+      "type": "integer"
+     },
+     "proveedor": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "precio_compra_actual",
+     "producto",
+     "producto_nombre",
+     "proveedor",
+     "proveedor_nombre"
+    ]
+   },
+   "ProductoProveedorRequest": {
+    "type": "object",
+    "properties": {
+     "precio_compra_actual": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "codigo_proveedor": {
+      "type": "string",
+      "maxLength": 50
+     },
+     "producto": {
+      "type": "integer"
+     },
+     "proveedor": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "precio_compra_actual",
+     "producto",
+     "proveedor"
+    ]
+   },
+   "ProductoRequest": {
+    "type": "object",
+    "description": "Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual).",
+    "properties": {
+     "videojuego": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/VideojuegoExtRequest"
+       }
+      ],
+      "nullable": true
+     },
+     "consola": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ConsolaExtRequest"
+       }
+      ],
+      "nullable": true
+     },
+     "codigo_sku": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+     },
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+     },
+     "marca": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "modelo": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "descripcion": {
+      "type": "string"
+     },
+     "contenido": {
+      "nullable": true
+     },
+     "precio_unitario": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "precio_mayor": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "precio_segunda_mano": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true,
+      "description": "Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal."
+     },
+     "precio_compra_referencia": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "nullable": true
+     },
+     "activo": {
+      "type": "boolean"
+     },
+     "tipo": {
+      "type": "integer"
+     },
+     "categoria": {
+      "type": "integer",
+      "nullable": true
+     },
+     "plataformas": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "codigo_sku",
+     "nombre",
+     "precio_unitario",
+     "tipo"
+    ]
+   },
+   "ProductoTienda": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "codigo_sku": {
+      "type": "string",
+      "readOnly": true
+     },
+     "nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "marca": {
+      "type": "string",
+      "readOnly": true
+     },
+     "modelo": {
+      "type": "string",
+      "readOnly": true
+     },
+     "descripcion": {
+      "type": "string",
+      "readOnly": true
+     },
+     "precio_unitario": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "readOnly": true
+     },
+     "precio_segunda_mano": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+      "readOnly": true,
+      "nullable": true,
+      "description": "Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal."
+     },
+     "rubro": {
+      "type": "string"
+     },
+     "rubro_nombre": {
+      "type": "string"
+     },
+     "plataformas": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "readOnly": true
+     },
+     "videojuego": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/VideojuegoExt"
+       }
+      ],
+      "readOnly": true,
+      "nullable": true
+     },
+     "consola": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ConsolaExt"
+       }
+      ],
+      "readOnly": true,
+      "nullable": true
+     },
+     "fotos": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ProductoFoto"
+      },
+      "readOnly": true
+     },
+     "incluye": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "readOnly": true
+     },
+     "disponibilidad": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Disponibilidad"
+      },
+      "description": "Dónde hay al menos una pieza; no revela cantidades."
+     }
+    },
+    "required": [
+     "codigo_sku",
+     "consola",
+     "descripcion",
+     "disponibilidad",
+     "fotos",
+     "id",
+     "incluye",
+     "marca",
+     "modelo",
+     "nombre",
+     "plataformas",
+     "precio_segunda_mano",
+     "precio_unitario",
+     "rubro",
+     "rubro_nombre",
+     "videojuego"
+    ]
+   },
+   "Proveedor": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "contactos": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Contacto"
+      },
+      "readOnly": true
+     },
+     "nombre": {
+      "type": "string",
+      "maxLength": 255
+     },
+     "fecha_contacto": {
+      "type": "string",
+      "format": "date",
+      "nullable": true
+     },
+     "activo": {
+      "type": "boolean"
+     },
+     "tipo_cambio": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+      "nullable": true,
+      "description": "Bs por dólar con este proveedor. Es el valor inicial de sus próximas compras."
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     }
+    },
+    "required": [
+     "contactos",
+     "created_at",
+     "id",
+     "nombre"
+    ]
+   },
+   "ProveedorRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+     },
+     "fecha_contacto": {
+      "type": "string",
+      "format": "date",
+      "nullable": true
+     },
+     "activo": {
+      "type": "boolean"
+     },
+     "tipo_cambio": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+      "nullable": true,
+      "description": "Bs por dólar con este proveedor. Es el valor inicial de sus próximas compras."
+     }
+    },
+    "required": [
+     "nombre"
+    ]
+   },
+   "RolesEnum": {
+    "enum": [
+     "admin",
+     "jefe_ventas",
+     "vendedor"
+    ],
+    "type": "string",
+    "description": "* `admin` - admin\n* `jefe_ventas` - jefe_ventas\n* `vendedor` - vendedor"
+   },
+   "StockEnUbicacion": {
+    "type": "object",
+    "properties": {
+     "ubicacion": {
+      "type": "integer"
+     },
+     "stock": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "stock",
+     "ubicacion"
+    ]
+   },
+   "StockEnUbicacionRequest": {
+    "type": "object",
+    "properties": {
+     "ubicacion": {
+      "type": "integer"
+     },
+     "stock": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "stock",
+     "ubicacion"
+    ]
+   },
+   "StockUbicacion": {
+    "type": "object",
+    "properties": {
+     "ubicacion": {
+      "type": "integer"
+     },
+     "ubicacion__nombre": {
+      "type": "string"
+     },
+     "ubicacion__tipo": {
+      "type": "string"
+     },
+     "stock": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "stock",
+     "ubicacion",
+     "ubicacion__nombre",
+     "ubicacion__tipo"
+    ]
+   },
+   "SucursalTienda": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "nombre": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "direccion": {
+      "type": "string",
+      "maxLength": 255
+     },
+     "horario": {
+      "type": "string",
+      "description": "Se muestra en la tienda pública.",
+      "maxLength": 255
+     }
+    },
+    "required": [
+     "id",
+     "nombre"
+    ]
+   },
+   "TipoProducto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "codigo": {
+      "type": "string",
+      "maxLength": 30,
+      "pattern": "^[-a-zA-Z0-9_]+$"
+     },
+     "nombre": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "activo": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "codigo",
+     "id",
+     "nombre"
+    ]
+   },
+   "TipoProductoRequest": {
+    "type": "object",
+    "properties": {
+     "codigo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "pattern": "^[-a-zA-Z0-9_]+$"
+     },
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "activo": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "codigo",
+     "nombre"
+    ]
+   },
+   "TokenObtainPair": {
+    "type": "object",
+    "properties": {
+     "access": {
+      "type": "string",
+      "readOnly": true
+     },
+     "refresh": {
+      "type": "string",
+      "readOnly": true
+     }
+    },
+    "required": [
+     "access",
+     "refresh"
+    ]
+   },
+   "TokenObtainPairRequest": {
+    "type": "object",
+    "properties": {
+     "username": {
+      "type": "string",
+      "writeOnly": true,
+      "minLength": 1
+     },
+     "password": {
+      "type": "string",
+      "writeOnly": true,
+      "minLength": 1
+     }
+    },
+    "required": [
+     "password",
+     "username"
+    ]
+   },
+   "TokenRefresh": {
+    "type": "object",
+    "properties": {
+     "access": {
+      "type": "string",
+      "readOnly": true
+     }
+    },
+    "required": [
+     "access"
+    ]
+   },
+   "TokenRefreshRequest": {
+    "type": "object",
+    "properties": {
+     "refresh": {
+      "type": "string",
+      "writeOnly": true,
+      "minLength": 1
+     }
+    },
+    "required": [
+     "refresh"
+    ]
+   },
+   "Traspaso": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "origen_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "destino_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "usuario_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "fecha": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "notas": {
+      "type": "string"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     },
+     "origen": {
+      "type": "integer"
+     },
+     "destino": {
+      "type": "integer"
+     },
+     "usuario": {
+      "type": "integer",
+      "readOnly": true
+     }
+    },
+    "required": [
+     "created_at",
+     "destino",
+     "destino_nombre",
+     "id",
+     "items",
+     "origen",
+     "origen_nombre",
+     "usuario",
+     "usuario_nombre"
+    ]
+   },
+   "TraspasoRequest": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "fecha": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "notas": {
+      "type": "string"
+     },
+     "origen": {
+      "type": "integer"
+     },
+     "destino": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "destino",
+     "items",
+     "origen"
+    ]
+   },
+   "Ubicacion": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "nombre": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "tipo": {
+      "$ref": "#/components/schemas/UbicacionTipoEnum"
+     },
+     "direccion": {
+      "type": "string",
+      "maxLength": 255
+     },
+     "horario": {
+      "type": "string",
+      "description": "Se muestra en la tienda pública.",
+      "maxLength": 255
+     },
+     "activo": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "nombre",
+     "tipo"
+    ]
+   },
+   "UbicacionRequest": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "tipo": {
+      "$ref": "#/components/schemas/UbicacionTipoEnum"
+     },
+     "direccion": {
+      "type": "string",
+      "maxLength": 255
+     },
+     "horario": {
+      "type": "string",
+      "description": "Se muestra en la tienda pública.",
+      "maxLength": 255
+     },
+     "activo": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "nombre",
+     "tipo"
+    ]
+   },
+   "UbicacionTipoEnum": {
+    "enum": [
+     "sucursal",
+     "almacen"
+    ],
+    "type": "string",
+    "description": "* `sucursal` - Sucursal\n* `almacen` - Almacen"
+   },
+   "Usuario": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "username": {
+      "type": "string",
+      "title": "Nombre de usuario",
+      "description": "Requerido. 150 carácteres como máximo. Únicamente letras, dígitos y @/./+/-/_ ",
+      "pattern": "^[\\w.@+-]+$",
+      "maxLength": 150
+     },
+     "first_name": {
+      "type": "string",
+      "title": "Nombre",
+      "maxLength": 150
+     },
+     "last_name": {
+      "type": "string",
+      "title": "Apellidos",
+      "maxLength": 150
+     },
+     "email": {
+      "title": "Dirección de correo electrónico",
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "email",
+        "maxLength": 254
+       },
+       {
+        "type": "string",
+        "maxLength": 0
+       }
+      ]
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Activo",
+      "description": "Indica si el usuario debe ser tratado como activo. Desmarque esta opción en lugar de borrar la cuenta."
+     },
+     "roles": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RolesEnum"
+      }
+     },
+     "last_login": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true,
+      "nullable": true,
+      "title": "Último inicio de sesión"
+     },
+     "date_joined": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "Fecha de alta"
+     }
+    },
+    "required": [
+     "date_joined",
+     "id",
+     "last_login",
+     "username"
+    ]
+   },
+   "UsuarioRequest": {
+    "type": "object",
+    "properties": {
+     "username": {
+      "type": "string",
+      "minLength": 1,
+      "title": "Nombre de usuario",
+      "description": "Requerido. 150 carácteres como máximo. Únicamente letras, dígitos y @/./+/-/_ ",
+      "pattern": "^[\\w.@+-]+$",
+      "maxLength": 150
+     },
+     "first_name": {
+      "type": "string",
+      "title": "Nombre",
+      "maxLength": 150
+     },
+     "last_name": {
+      "type": "string",
+      "title": "Apellidos",
+      "maxLength": 150
+     },
+     "email": {
+      "title": "Dirección de correo electrónico",
+      "oneOf": [
+       {
+        "type": "string",
+        "format": "email",
+        "maxLength": 254
+       },
+       {
+        "type": "string",
+        "maxLength": 0
+       }
+      ]
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Activo",
+      "description": "Indica si el usuario debe ser tratado como activo. Desmarque esta opción en lugar de borrar la cuenta."
+     },
+     "roles": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RolesEnum"
+      }
+     },
+     "password": {
+      "type": "string",
+      "writeOnly": true,
+      "minLength": 1
+     }
+    },
+    "required": [
+     "username"
+    ]
+   },
+   "Venta": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "detalles": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VentaDetalle"
+      },
+      "readOnly": true
+     },
+     "vendedor_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "cambios": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CambioVenta"
+      },
+      "readOnly": true
+     },
+     "sucursal_nombre": {
+      "type": "string",
+      "readOnly": true
+     },
+     "fecha_venta": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "tipo": {
+      "$ref": "#/components/schemas/VentaTipoEnum"
+     },
+     "total": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+      "readOnly": true
+     },
+     "estado": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/VentaEstadoEnum"
+       }
+      ],
+      "readOnly": true
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "readOnly": true
+     },
+     "vendedor": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "sucursal": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "cambios",
+     "created_at",
+     "detalles",
+     "estado",
+     "id",
+     "sucursal",
+     "sucursal_nombre",
+     "total",
+     "vendedor",
+     "vendedor_nombre"
+    ]
+   },
+   "VentaDetalle": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "codigo_unico": {
+      "type": "string"
+     },
+     "producto_nombre": {
+      "type": "string"
+     },
+     "precio_unitario_aplicado": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "descuento": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "item": {
+      "type": "integer"
+     },
+     "cambio": {
+      "type": "integer",
+      "nullable": true
+     },
+     "devuelto_en": {
+      "type": "integer",
+      "nullable": true
+     }
+    },
+    "required": [
+     "codigo_unico",
+     "id",
+     "item",
+     "precio_unitario_aplicado",
+     "producto_nombre"
+    ]
+   },
+   "VentaDetalleRequest": {
+    "type": "object",
+    "properties": {
+     "codigo_unico": {
+      "type": "string",
+      "minLength": 1
+     },
+     "producto_nombre": {
+      "type": "string",
+      "minLength": 1
+     },
+     "precio_unitario_aplicado": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "descuento": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+     },
+     "item": {
+      "type": "integer"
+     },
+     "cambio": {
+      "type": "integer",
+      "nullable": true
+     },
+     "devuelto_en": {
+      "type": "integer",
+      "nullable": true
+     }
+    },
+    "required": [
+     "codigo_unico",
+     "item",
+     "precio_unitario_aplicado",
+     "producto_nombre"
+    ]
+   },
+   "VentaEstadoEnum": {
+    "enum": [
+     "completada",
+     "cancelada"
+    ],
+    "type": "string",
+    "description": "* `completada` - Completada\n* `cancelada` - Cancelada"
+   },
+   "VentaRequest": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LineaVentaRequest"
+      },
+      "writeOnly": true
+     },
+     "fecha_venta": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "tipo": {
+      "$ref": "#/components/schemas/VentaTipoEnum"
+     },
+     "sucursal": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "sucursal"
+    ]
+   },
+   "VentaTipoEnum": {
+    "enum": [
+     "tienda",
+     "online"
+    ],
+    "type": "string",
+    "description": "* `tienda` - Tienda\n* `online` - Online"
+   },
+   "VideojuegoExt": {
+    "type": "object",
+    "properties": {
+     "trama": {
+      "type": "string"
+     },
+     "jugadores_loc": {
+      "type": "integer",
+      "maximum": 32767,
+      "minimum": 0,
+      "nullable": true
+     },
+     "genero": {
+      "type": "string",
+      "maxLength": 100
+     }
+    }
+   },
+   "VideojuegoExtRequest": {
+    "type": "object",
+    "properties": {
+     "trama": {
+      "type": "string"
+     },
+     "jugadores_loc": {
+      "type": "integer",
+      "maximum": 32767,
+      "minimum": 0,
+      "nullable": true
+     },
+     "genero": {
+      "type": "string",
+      "maxLength": 100
+     }
+    }
+   },
+   "Yo": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "username": {
+      "type": "string"
+     },
+     "roles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "id",
+     "roles",
+     "username"
+    ]
+   },
+   "_Dia": {
+    "type": "object",
+    "properties": {
+     "total": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$"
+     },
+     "cantidad": {
+      "type": "integer"
+     },
+     "dia": {
+      "type": "string",
+      "format": "date"
+     }
+    },
+    "required": [
+     "cantidad",
+     "dia",
+     "total"
+    ]
+   },
+   "_Nombre": {
+    "type": "object",
+    "properties": {
+     "total": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$"
+     },
+     "cantidad": {
+      "type": "integer"
+     },
+     "nombre": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "cantidad",
+     "nombre",
+     "total"
+    ]
+   },
+   "_Producto": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string"
+     },
+     "unidades": {
+      "type": "integer"
+     },
+     "total": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$"
+     }
+    },
+    "required": [
+     "nombre",
+     "total",
+     "unidades"
+    ]
+   },
+   "_Reponer": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "nombre": {
+      "type": "string"
+     },
+     "agotado_en": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "almacen": {
+      "type": "integer",
+      "description": "Piezas disponibles en almacenes."
+     }
+    },
+    "required": [
+     "agotado_en",
+     "almacen",
+     "id",
+     "nombre"
+    ]
+   },
+   "_Stock": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string"
+     },
+     "tipo": {
+      "type": "string"
+     },
+     "stock": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "nombre",
+     "stock",
+     "tipo"
+    ]
+   },
+   "_StockBajo": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "codigo_sku": {
+      "type": "string"
+     },
+     "nombre": {
+      "type": "string"
+     },
+     "stock": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "codigo_sku",
+     "id",
+     "nombre",
+     "stock"
+    ]
+   },
+   "_Total": {
+    "type": "object",
+    "properties": {
+     "total": {
+      "type": "string",
+      "format": "decimal",
+      "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$"
+     },
+     "cantidad": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "cantidad",
+     "total"
+    ]
+   }
+  },
+  "securitySchemes": {
+   "jwtAuth": {
+    "type": "http",
+    "scheme": "bearer",
+    "bearerFormat": "JWT"
+   }
+  }
+ }
+}

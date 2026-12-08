@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.db.models import ProtectedError
 from drf_spectacular.openapi import AutoSchema
@@ -29,6 +30,9 @@ def manejar_errores(exc, context):
         return Response({'detail': 'No se puede eliminar: tiene registros relacionados.'}, status=status.HTTP_409_CONFLICT)
     if isinstance(exc, IntegrityError):
         return Response({'detail': f'Datos inválidos: {exc.args[0].splitlines()[0]}'}, status=status.HTTP_400_BAD_REQUEST)
+    # Un filtro con valor imposible (?vendedor=abc, ?desde=mal) falla al armar la consulta.
+    if isinstance(exc, (ValueError, ValidationError)) and context['request'].method == 'GET' and context['request'].query_params:
+        return Response({'detail': 'Algún parámetro de la URL tiene un valor inválido.'}, status=status.HTTP_400_BAD_REQUEST)
     return exception_handler(exc, context)
 
 

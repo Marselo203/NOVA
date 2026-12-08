@@ -90,6 +90,7 @@ class CompraDetalleSerializer(serializers.ModelSerializer):
     class Meta:
         model = CompraDetalle
         exclude = ['compra']
+        read_only_fields = ['cambio']  # lo pone el servidor
         extra_kwargs = {'precio_unitario_compra': {'required': False}}
 
     def validate(self, data):

@@ -336,6 +336,8 @@ En Swagger, pulsa **Authorize** y pega el `access`.
 | Dashboard | `/api/dashboard/` | `?desde=&hasta=&sucursal=&umbral=` |
 | Tienda (pública, sin token) | `/api/tienda/productos/`, `/api/tienda/sucursales/` | solo lectura |
 
+Para conectar otra plataforma: [guía de integración](docs/API.md), [OpenAPI](docs/openapi.json) y [guía de diseño](docs/DISENO.md).
+
 Los formatos exactos de cada cuerpo y respuesta están en Swagger. Estos son algunos ejemplos.
 
 **Compra:**
@@ -459,10 +461,9 @@ Agrega el plugin **PostgreSQL**.
 
 ### 2. API (raíz del repo)
 
-1. Crea un servicio desde el repo, con root directory `/`. Railway detecta `Dockerfile` y `railway.json`. Con eso:
-   - corre las migraciones antes de cada despliegue (`preDeployCommand`);
-   - revisa la salud del servicio en `/health/`;
-   - lo levanta con gunicorn en `$PORT`.
+1. Crea un servicio desde el repo, con root directory `/`. Railway detecta el `Dockerfile` y lo levanta con gunicorn en `$PORT`. En Settings → Deploy configura a mano (Railway ya no lee `railway.json` en servicios nuevos):
+   - **Pre-deploy command:** `python manage.py migrate --noinput`. Sin esto la base queda sin tablas y la API da error 500.
+   - **Healthcheck path:** `/health/`.
 2. Configura las variables (ver `.env.example`):
 
    ```
@@ -477,10 +478,10 @@ Agrega el plugin **PostgreSQL**.
 
 3. **Fotos:** agrega un **Volume** montado en `/app/media`. Sin el volumen, las fotos se pierden en cada despliegue.
 4. Genera el dominio público (Settings → Networking).
-5. Crea el primer admin. Usa la terminal del servicio o `railway ssh`:
+5. Crea el primer admin. Necesitas una llave SSH registrada en Railway (`railway ssh keys add`):
 
    ```bash
-   python manage.py createsuperuser
+   railway ssh --service api -- python manage.py createsuperuser
    ```
 
    Los demás usuarios se crean desde la web, en Usuarios.
