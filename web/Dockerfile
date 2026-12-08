@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 ARG VITE_API_URL
 ARG VITE_WHATSAPP
-ARG VITE_INSTAGRAM
+ARG VITE_TIKTOK
 RUN npm run build
 
 FROM caddy:2-alpine

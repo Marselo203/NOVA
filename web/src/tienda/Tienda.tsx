@@ -9,7 +9,7 @@ type Sucursal = S<'SucursalTienda'>
 type Linea = { producto: number; sucursal: number; segunda_mano: boolean; cantidad: number }
 
 const WHATSAPP = (import.meta.env.VITE_WHATSAPP ?? '').replace(/\D/g, '')
-const INSTAGRAM = (import.meta.env.VITE_INSTAGRAM ?? '').replace(/^@/, '')
+const TIKTOK = (import.meta.env.VITE_TIKTOK ?? '').replace(/^@/, '')
 const CLAVE_CARRITO = 'citric.carrito'
 
 const plano = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -344,7 +344,7 @@ export default function Tienda() {
         <div className="t-ancho">
           <span className="t-firma">CITRIC</span>
           {WHATSAPP && <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer">WhatsApp</a>}
-          {INSTAGRAM && <a href={`https://instagram.com/${INSTAGRAM}`} target="_blank" rel="noreferrer">Instagram</a>}
+          {TIKTOK && <a href={`https://www.tiktok.com/@${TIKTOK}`} target="_blank" rel="noreferrer">TikTok</a>}
           <span>Precios en bolivianos</span>
           <a href="/panel">Acceso del personal</a>
         </div>

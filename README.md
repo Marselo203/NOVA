@@ -491,7 +491,7 @@ Agrega el plugin **PostgreSQL**.
 2. Configura la variable `VITE_API_URL=https://<dominio-de-la-api>.up.railway.app`, sin `/` al final.
    - Se lee **al compilar**: si la cambias, vuelve a desplegar.
    - Railway la pasa como build arg automáticamente.
-   - Agrega también `VITE_WHATSAPP` y `VITE_INSTAGRAM` para la tienda.
+   - Agrega también `VITE_WHATSAPP` y `VITE_TIKTOK` para la tienda.
 3. Genera el dominio y ponlo en `CORS_ALLOWED_ORIGINS` de la API.
 
 > `cargar_demo` no corre en producción porque exige `DEBUG=1`.
@@ -506,7 +506,7 @@ Agrega el plugin **PostgreSQL**.
 | `DEBUG` | `0` | `1` solo en desarrollo |
 | `DATABASE_URL` | (obligatoria) | `postgres://usuario:clave@host:puerto/base` |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,.up.railway.app` | Hosts aceptados, separados por comas |
-| `CSRF_TRUSTED_ORIGINS` | vacío | Orígenes https para el admin de Django |
+| `CSRF_TRUSTED_ORIGINS` | `https://*.up.railway.app` | Orígenes https para el admin de Django |
 | `CORS_ALLOWED_ORIGINS` | vacío | Orígenes de la web, y de otros clientes de navegador, que pueden llamar a la API |
 | `MEDIA_ROOT` | `<repo>/media` | Carpeta de las fotos (en Railway, el Volume) |
 
@@ -516,7 +516,7 @@ Agrega el plugin **PostgreSQL**.
 |---|---|---|
 | `VITE_API_URL` | build de producción | URL pública de la API. En desarrollo va vacía, porque usa el proxy de Vite |
 | `VITE_WHATSAPP` | build (en desarrollo, `web/.env.local`) | Número con código de país, p. ej. `59170000000`. Vacío: la tienda no muestra el botón de pedido |
-| `VITE_INSTAGRAM` | build (en desarrollo, `web/.env.local`) | Usuario de Instagram. Vacío: no se muestra |
+| `VITE_TIKTOK` | build (en desarrollo, `web/.env.local`) | Usuario de TikTok, p. ej. `citric_store`. Vacío: no se muestra |
 | `API_URL` | dev (`vite.config.ts`) | Adónde reenvía Vite `/api` y `/media` (en compose: `http://web:8000`) |
 
 ## Comandos útiles
