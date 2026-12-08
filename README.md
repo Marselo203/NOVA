@@ -1,9 +1,9 @@
-# NOVA
+# CITRIC
 
 Sistema de gestión para una tienda de videojuegos y electrónicos que puede crecer a más rubros. Cubre catálogo, proveedores, inventario por unidad con sucursales y almacenes, compras, ventas, cambios con clientes y proveedores, roles y dashboard.
 
 - **Backend:** API REST en Django + DRF con PostgreSQL. Usa autenticación JWT y está documentado con Swagger. Pensado para que lo consuman la web, móviles y escritorio.
-- **Frontend:** web en React + TypeScript (Vite) que consume la API.
+- **Frontend:** web en React + TypeScript (Vite) que consume la API. Incluye la tienda pública (`/`) y el panel del personal (`/panel`).
 - **Despliegue:** Railway (Postgres, API y web como servicios separados).
 
 ---
@@ -62,11 +62,13 @@ NOVA/
 ├── ventas/                 # Ventas, detalle, cambios con clientes y tests de flujo
 ├── web/                    # Frontend React (servicio aparte en Railway)
 │   ├── src/
+│   │   ├── dibujo.tsx      # Dibujo por rubro para productos sin foto
 │   │   ├── api.ts          # Cliente HTTP: JWT, renovación del token y formatos
 │   │   ├── auth.tsx        # Sesión y permisos del lado cliente
 │   │   ├── ui.tsx          # Componentes compartidos (tabla, modal, buscador…)
 │   │   ├── crud.tsx        # CRUD genérico para catálogos simples
-│   │   ├── paginas/        # Pantallas
+│   │   ├── paginas/        # Pantallas del panel
+│   │   ├── tienda/         # Tienda pública
 │   │   └── schema.d.ts     # Tipos generados desde la API (no editar a mano)
 │   ├── Dockerfile, Caddyfile, railway.json
 ├── Dockerfile              # Imagen del backend (producción)
@@ -117,7 +119,7 @@ Luego elige una de dos opciones:
   docker compose exec web python manage.py createsuperuser
   ```
 
-Entra a http://localhost:5173.
+Entra a http://localhost:5173 (tienda) o a http://localhost:5173/panel (personal).
 
 ### Qué crean las migraciones
 
@@ -190,6 +192,7 @@ El permiso `config.permisos.PorRol` se aplica en toda la API. Cada vista declara
 | Anular una venta | ✘ | ✘ | ✔ |
 | Ver catálogo y stock | ✔ | ✔ | ✔ |
 | Ver costo de compra (`precio_compra_referencia`) | ✘ (no viene en la API) | ✔ | ✔ |
+| Ver y fijar el precio por mayor (`precio_mayor`) | ✘ | ✘ (no viene en la API) | ✔ |
 | Crear y editar productos, categorías, plataformas, rubros y fotos | ✘ | ✔ | ✔ |
 | Fijar precios (queda en el historial) | ✘ | ✔ | ✔ |
 | Ver historial de precios | ✘ | ✔ | ✔ |
@@ -215,6 +218,8 @@ La web muestra u oculta menús y botones con la misma tabla (`web/src/auth.tsx`)
 
 - El jefe registra la compra a un proveedor con destino a un **almacén o a una sucursal**. Las piezas se crean en ese destino.
 - Cada compra actualiza la relación producto-proveedor (último costo) y el costo de referencia del producto.
+- **Costo en dólares:** en cada línea se elige Bs o $us. En $us se envían `precio_usd` y `tipo_cambio`, y el servidor calcula los Bs. Cada proveedor guarda su valor del dólar, que se puede corregir en la compra; lo ya comprado conserva el suyo. Las ganancias se calculan siempre en Bs.
+- **Factura:** el sistema la numera sola (`FC-000001`, según el id de la compra) y se imprime desde el detalle de la compra. Es un comprobante interno, no una factura fiscal.
 - **Cancelar una compra** quita sus piezas del inventario. Solo se permite si la compra no tiene cambios con el proveedor y ninguna de sus piezas se vendió, reservó ni traspasó (esas piezas son historial).
 
 ### Ventas
@@ -232,6 +237,11 @@ La web muestra u oculta menús y botones con la misma tabla (`web/src/auth.tsx`)
 
 - El admin mueve piezas disponibles de una ubicación a otra (almacén → sucursal, sucursal → sucursal, etc.).
 - Queda registrado quién, cuándo y qué piezas se movieron.
+
+### Segunda mano
+
+- Solo **videojuegos y consolas**. La API rechaza piezas usadas de otros rubros.
+- Se marca como usada al registrar la compra. Nuevas y usadas comparten producto, pero cada pieza se vende a su precio: `precio_segunda_mano`, o el precio normal si está vacío.
 
 ### Precios
 
@@ -261,7 +271,7 @@ Venta (vendedor, sucursal) ── VentaDetalle (item, precio aplicado, descuento
 
 ### Cómo agregar un rubro nuevo
 
-1. Crea el rubro desde la web (Catálogo → Rubros) o con `POST /api/tipos/`.
+1. Crea el rubro desde la web (Configuración → Rubros) o con `POST /api/tipos/`.
 2. Si el rubro necesita atributos propios, tienes dos opciones:
    - Usa el campo JSON `contenido` del producto.
    - Si los atributos son estructurados y se filtran seguido, crea un modelo `XxxExt` uno a uno, como `VideojuegoExt`.
@@ -312,7 +322,7 @@ En Swagger, pulsa **Authorize** y pega el `access`.
 | Rubros | `/api/tipos/` | |
 | Categorías | `/api/categorias/` | `?raiz=true`, `?padre=` |
 | Plataformas | `/api/plataformas/` | |
-| Productos | `/api/productos/` | `GET {id}/stock/`, `POST {id}/fotos/` (multipart, campo `imagen`), `DELETE {id}/fotos/{foto}/`, `POST {id}/fotos/{foto}/principal/` |
+| Productos | `/api/productos/` | `?agotado=true` (faltan en alguna sucursal), `?orden=disponibles`, `GET {id}/stock/`, `POST {id}/fotos/` (multipart, campo `imagen`), `DELETE {id}/fotos/{foto}/`, `POST {id}/fotos/{foto}/principal/` |
 | Historial de precios | `/api/historial-precios/` | solo lectura |
 | Proveedores | `/api/proveedores/` | |
 | Contactos | `/api/contactos/` | |
@@ -324,6 +334,7 @@ En Swagger, pulsa **Authorize** y pega el `access`.
 | Ventas | `/api/ventas/` | `POST {id}/anular/`, `POST {id}/cambiar/` |
 | Usuarios | `/api/usuarios/` | |
 | Dashboard | `/api/dashboard/` | `?desde=&hasta=&sucursal=&umbral=` |
+| Tienda (pública, sin token) | `/api/tienda/productos/`, `/api/tienda/sucursales/` | solo lectura |
 
 Los formatos exactos de cada cuerpo y respuesta están en Swagger. Estos son algunos ejemplos.
 
@@ -334,8 +345,7 @@ POST /api/compras/
 {
   "proveedor": 1,
   "ubicacion": 1,
-  "numero_factura": "F-001",
-  "detalles": [{ "producto": 3, "cantidad": 2, "precio_unitario_compra": "300.00" }]
+  "detalles": [{ "producto": 3, "cantidad": 2, "precio_unitario_compra": "300.00" }, { "producto": 4, "cantidad": 1, "precio_usd": "30.00", "tipo_cambio": "12.35" }]
 }
 ```
 
@@ -373,20 +383,29 @@ POST /api/ventas/5/cambiar/
 
 ## Frontend web
 
-`web/` es una SPA en React que consume la API. Tiene estas pantallas:
+`web/` es una SPA en React que consume la API. Tiene dos partes, y cada una se descarga solo cuando se usa.
+
+### Tienda pública (`/`)
+
+- **Pantallas:** portada, catálogo con filtros y ficha de producto. No pide login.
+- **Qué muestra:** los productos activos de rubros activos, con su precio (nuevo y de segunda mano), fotos y en qué sucursales hay piezas. No publica costos, precios por mayor ni cantidades. Lo que está solo en un almacén aparece como agotado.
+- **Pedidos:** el carrito se guarda en el navegador y se envía por WhatsApp. No aparta piezas ni registra la venta: el personal confirma y la registra en el panel.
+- **Segunda mano:** se elige en la ficha y muestra su propio precio. Si el producto no lo tiene, dice «Precio a confirmar».
+- **Horarios:** se editan en el panel, en Configuración → Sucursales y almacenes.
+
+### Panel del personal (`/panel`)
+
+Tiene estas pantallas:
 
 - Login.
-- Dashboard: KPIs, ventas por día, por sucursal, por vendedor, top de productos y stock bajo.
-- Nueva venta (POS con lector de código o búsqueda).
+- Resumen: ventas del periodo y por día, por sucursal y por vendedor, más vendidos y qué reponer en cada sucursal.
+- Nueva venta: escanea una pieza, busca o toca un producto. Si está agotado, dice dónde queda.
 - Ventas y cambios.
-- Productos con fotos e historial de precios.
-- Catálogo: rubros, categorías y plataformas.
+- Productos con fotos, historial de precios y stock en cada ubicación.
 - Inventario y traspasos.
-- Sucursales y almacenes.
 - Compras y cambios con proveedor.
 - Proveedores.
-- Historial de precios.
-- Usuarios.
+- Configuración: rubros, categorías, plataformas, historial de precios, sucursales y almacenes, y usuarios.
 
 Además:
 
@@ -422,6 +441,7 @@ docker compose exec web python manage.py test
 - Permisos por rol.
 - Usuarios y dashboard.
 - Fotos.
+- Tienda pública: qué se publica y qué no.
 
 Verificar que el esquema OpenAPI no tenga advertencias:
 
@@ -471,6 +491,7 @@ Agrega el plugin **PostgreSQL**.
 2. Configura la variable `VITE_API_URL=https://<dominio-de-la-api>.up.railway.app`, sin `/` al final.
    - Se lee **al compilar**: si la cambias, vuelve a desplegar.
    - Railway la pasa como build arg automáticamente.
+   - Agrega también `VITE_WHATSAPP` y `VITE_INSTAGRAM` para la tienda.
 3. Genera el dominio y ponlo en `CORS_ALLOWED_ORIGINS` de la API.
 
 > `cargar_demo` no corre en producción porque exige `DEBUG=1`.
@@ -494,6 +515,8 @@ Agrega el plugin **PostgreSQL**.
 | Variable | Dónde | Descripción |
 |---|---|---|
 | `VITE_API_URL` | build de producción | URL pública de la API. En desarrollo va vacía, porque usa el proxy de Vite |
+| `VITE_WHATSAPP` | build (en desarrollo, `web/.env.local`) | Número con código de país, p. ej. `59170000000`. Vacío: la tienda no muestra el botón de pedido |
+| `VITE_INSTAGRAM` | build (en desarrollo, `web/.env.local`) | Usuario de Instagram. Vacío: no se muestra |
 | `API_URL` | dev (`vite.config.ts`) | Adónde reenvía Vite `/api` y `/media` (en compose: `http://web:8000`) |
 
 ## Comandos útiles

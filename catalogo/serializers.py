@@ -6,9 +6,9 @@ from django.db import transaction
 from PIL import Image, ImageOps
 from rest_framework import serializers
 
-from config.permisos import es_jefe
+from config.permisos import es_admin, es_jefe
 
-from .models import CAMPOS_PRECIO, Categoria, ConsolaExt, HistorialPrecio, Plataforma, Producto, ProductoFoto, TipoProducto, VideojuegoExt, registrar_precios
+from .models import CAMPOS_PRECIO, RUBROS_SEGUNDA_MANO, Categoria, ConsolaExt, HistorialPrecio, Plataforma, Producto, ProductoFoto, TipoProducto, VideojuegoExt, registrar_precios
 
 
 class TipoProductoSerializer(serializers.ModelSerializer):
@@ -72,12 +72,35 @@ class ProductoFotoSerializer(serializers.ModelSerializer):
         return cuadrar(archivo)
 
 
-class ProductoSerializer(serializers.ModelSerializer):
+def validar_segunda_mano(tipo):
+    if tipo.codigo not in RUBROS_SEGUNDA_MANO:
+        raise serializers.ValidationError({'segunda_mano': f'Solo videojuegos y consolas pueden ser de segunda mano, no "{tipo}".'})
+
+
+class SoloAdminMixin:
+    """Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual)."""
+    def get_fields(self):
+        fields = super().get_fields()
+        request, view = self.context.get('request'), self.context.get('view')
+        if request and not getattr(view, 'swagger_fake_view', False) and not es_admin(request.user):
+            for campo in ('precio_mayor', 'precio_mayor_anterior'):
+                fields.pop(campo, None)
+        return fields
+
+
+class StockEnUbicacionSerializer(serializers.Serializer):
+    ubicacion = serializers.IntegerField()
+    stock = serializers.IntegerField()
+
+
+class ProductoSerializer(SoloAdminMixin, serializers.ModelSerializer):
     EXTS = {'videojuego': VideojuegoExt, 'consola': ConsolaExt}
 
     videojuego = VideojuegoExtSerializer(required=False, allow_null=True)
     consola = ConsolaExtSerializer(required=False, allow_null=True)
+    rubro = serializers.CharField(source='tipo.codigo', read_only=True)
     stock = serializers.IntegerField(read_only=True)
+    stock_ubicaciones = StockEnUbicacionSerializer(many=True, read_only=True, help_text='Piezas disponibles por ubicación; las que no aparecen están en cero.')
     fotos = ProductoFotoSerializer(many=True, read_only=True)
 
     class Meta:
@@ -90,7 +113,14 @@ class ProductoSerializer(serializers.ModelSerializer):
         request, view = self.context.get('request'), self.context.get('view')
         if request and not getattr(view, 'swagger_fake_view', False) and not es_jefe(request.user):
             fields.pop('precio_compra_referencia')
+            fields.pop('precio_compra_usd')
         return fields
+
+    def validate(self, data):
+        actual = lambda campo: data.get(campo, getattr(self.instance, campo, None))
+        if actual('precio_segunda_mano') is not None:
+            validar_segunda_mano(actual('tipo'))
+        return data
 
     @transaction.atomic
     def create(self, data):
@@ -119,7 +149,7 @@ class ProductoSerializer(serializers.ModelSerializer):
                 modelo.objects.update_or_create(producto=producto, defaults=datos)
 
 
-class HistorialPrecioSerializer(serializers.ModelSerializer):
+class HistorialPrecioSerializer(SoloAdminMixin, serializers.ModelSerializer):
     producto_nombre = serializers.CharField(source='producto.nombre', read_only=True)
     usuario_nombre = serializers.CharField(source='usuario.username', read_only=True)
 

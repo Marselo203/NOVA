@@ -6,7 +6,7 @@ from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from PIL import Image
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
 
 class Base(APITestCase):
@@ -215,6 +215,15 @@ class FlujoCompraVentaTest(Base):
         por_ubicacion = {f['ubicacion__nombre']: f['stock'] for f in self.client.get(f'/api/productos/{prod["id"]}/stock/').data}
         self.assertEqual(por_ubicacion, {'Almacén principal': 3, 'Norte': 1})
 
+        # El listado trae el stock de cada ubicación y encuentra lo agotado en alguna sucursal, sin alterar `stock`.
+        sin_stock = self.crear_producto('AAA', '10.00')['id']
+        listar = lambda q: self.client.get(f'/api/productos/?{q}').data['results']
+        reponer = lambda q='': [(f['id'], f['agotado_en'], f['almacen']) for f in self.client.get(f'/api/dashboard/{q}').data['reponer']]
+        self.assertEqual({f['ubicacion']: f['stock'] for f in listar('q=ZEL')[0]['stock_ubicaciones']}, {almacen: 3, norte: 1})
+        self.assertEqual([(p['id'], p['stock']) for p in listar('agotado=true&orden=disponibles')], [(prod['id'], 4), (sin_stock, 0)])
+        self.assertEqual(reponer(), [(prod['id'], ['Centro'], 3), (sin_stock, ['Centro', 'Norte'], 0)])
+        self.assertEqual(reponer(f'?sucursal={norte}'), [(sin_stock, ['Norte'], 0)])
+
         # Solo se vende en una sucursal y lo que está en ella.
         self.post('/api/ventas/', {'sucursal': almacen, 'items': [{'codigo_unico': 'ZEL-0001'}]}, esperado=400)
         r = self.client.post('/api/ventas/', {'sucursal': centro, 'items': [{'codigo_unico': 'ZEL-0001'}]}, format='json')
@@ -224,6 +233,7 @@ class FlujoCompraVentaTest(Base):
         t = self.post('/api/traspasos/', {'origen': almacen, 'destino': centro, 'items': ['ZEL-0001', 'ZEL-0002'], 'notas': 'Reposición'})
         self.assertEqual((t['usuario_nombre'], t['items'], donde('ZEL-0001')), ('caja', ['ZEL-0001', 'ZEL-0002'], 'Centro'))
         self.assertEqual((stock(almacen), stock(centro)), (1, 2))
+        self.assertNotIn(prod['id'], [p['id'] for p in listar('agotado=true')])
         venta = self.post('/api/ventas/', {'sucursal': centro, 'items': [{'codigo_unico': 'ZEL-0001'}]})
         self.assertEqual(venta['sucursal_nombre'], 'Centro')
 
@@ -316,11 +326,21 @@ class FlujoCompraVentaTest(Base):
         self.assertEqual(codigo(self.client.post(f'/api/ventas/{venta["id"]}/anular/')), 403)
         self.post('/api/ventas/', {'sucursal': self.suc, 'items': [{'codigo_unico': 'ZEL-0004', 'precio_unitario_aplicado': '520.00', 'descuento': '20.00'}]})
 
+        # El precio por mayor es solo del admin: el jefe ni lo ve ni lo cambia (arriba lo intentó).
+        self.assertNotIn('precio_mayor', self.client.get(f'/api/productos/{prod["id"]}/').data)
+        self.assertFalse({'precio_mayor', 'precio_mayor_anterior'} & set(self.client.get('/api/historial-precios/').data['results'][0]))
+        como(self.admin)
         historial = self.client.get(f'/api/historial-precios/?producto={prod["id"]}').data['results']
         self.assertEqual([(h['precio_unitario_anterior'], h['precio_unitario'], h['precio_mayor'], h['usuario_nombre']) for h in historial], [
-            ('500.00', '550.00', '480.00', 'jefe'),
+            ('500.00', '550.00', None, 'jefe'),
             (None, '500.00', None, 'caja'),
         ])
+        self.client.patch(f'/api/productos/{prod["id"]}/', {'precio_mayor': '470.00'})
+        self.assertEqual(self.client.get(f'/api/productos/{prod["id"]}/').data['precio_mayor'], '470.00')
+        contar = lambda: self.client.get(f'/api/historial-precios/?producto={prod["id"]}').data['count']
+        self.assertEqual(contar(), 3)
+        como(jefe)
+        self.assertEqual(contar(), 2)  # alta y cambio de precio; el de por mayor no
         self.assertEqual(self.client.get(f'/api/historial-precios/?producto={nuevo["id"]}').data['results'][0]['usuario_nombre'], 'jefe')
 
         # Admin: todo, incluido lo no asignado a ningún rol.
@@ -362,6 +382,118 @@ class FlujoCompraVentaTest(Base):
 
 
 MEDIA_PRUEBAS = tempfile.mkdtemp()
+
+
+class CompraEnDolaresTest(Base):
+    def test_costo_en_dolares(self):
+        prod = self.crear_producto('ZEL', '500.00')
+        prov = self.post('/api/proveedores/', {'nombre': 'P', 'tipo_cambio': '12.35'})
+        self.post('/api/proveedores/', {'nombre': 'Q', 'tipo_cambio': '0'}, esperado=400)
+
+        def comprar(esperado=201, **linea):
+            return self.post('/api/compras/', {'ubicacion': self.suc, 'proveedor': prov['id'], 'detalles': [{'producto': prod['id'], 'cantidad': 2, **linea}]}, esperado)
+
+        def costo():
+            p = self.client.get(f'/api/productos/{prod["id"]}/').data
+            return p['precio_compra_referencia'], p['precio_compra_usd']
+
+        # Los Bs los calcula el servidor (aunque el cliente mande otros), redondeando el medio centavo hacia arriba.
+        c = comprar(precio_usd='30.10', tipo_cambio='12.35', precio_unitario_compra='1.00')
+        self.assertEqual((c['total'], c['detalles'][0]['precio_unitario_compra']), ('743.48', '371.74'))  # 371,735
+        self.assertEqual(costo(), ('371.74', '30.10'))
+
+        # Cambiar el valor del proveedor no toca lo ya comprado.
+        self.client.patch(f'/api/proveedores/{prov["id"]}/', {'tipo_cambio': '14.00'})
+        d = self.client.get(f'/api/compras/{c["id"]}/').data['detalles'][0]
+        self.assertEqual((d['precio_usd'], d['tipo_cambio'], d['precio_unitario_compra']), ('30.10', '12.35', '371.74'))
+
+        # En Bs no queda nada de dólares; al cancelarla vuelve el costo anterior en las dos monedas.
+        en_bs = comprar(precio_unitario_compra='400.00', tipo_cambio='12.35')
+        self.assertIsNone(en_bs['detalles'][0]['tipo_cambio'])
+        self.assertEqual(costo(), ('400.00', None))
+        self.post(f'/api/compras/{en_bs["id"]}/cancelar/', None, esperado=200)
+        self.assertEqual(costo(), ('371.74', '30.10'))
+
+        # El cambio con el proveedor usa el dólar de ese día.
+        cambio = self.post(f'/api/compras/{c["id"]}/cambiar/', {'devueltos': ['ZEL-0001'], 'nuevos': [{'producto': prod['id'], 'cantidad': 1, 'precio_usd': '30.10', 'tipo_cambio': '14.00'}]})
+        self.assertEqual(cambio['diferencia'], '49.66')  # 421,40 - 371,74
+
+        comprar(400, precio_usd='30.00')
+        comprar(400, precio_usd='30.00', tipo_cambio='0')
+        comprar(400, precio_usd='-1', tipo_cambio='12.35')
+        comprar(400)
+        vendedor = User.objects.create_user('vende')
+        vendedor.groups.add(Group.objects.get(name='vendedor'))
+        self.client.force_authenticate(vendedor)
+        self.assertNotIn('precio_compra_usd', self.client.get(f'/api/productos/{prod["id"]}/').data)
+        self.assertNotIn('precio_compra_usd', APIClient().get('/api/tienda/productos/').data['results'][0])
+
+
+class SegundaManoTest(Base):
+    def test_segunda_mano_y_factura(self):
+        juego, mando = self.crear_producto('ZEL', '500.00'), self.crear_producto('MANDO', '200.00', tipo='accesorio')
+        prov = self.post('/api/proveedores/', {'nombre': 'P'})['id']
+        url = f'/api/productos/{juego["id"]}/'
+
+        def comprar(producto, usado, esperado=201):
+            return self.post('/api/compras/', {'ubicacion': self.suc, 'proveedor': prov, 'numero_factura': 'A-MANO', 'detalles': [
+                {'producto': producto['id'], 'cantidad': 2, 'precio_unitario_compra': '100.00', 'segunda_mano': usado}]}, esperado)
+
+        def vender(codigo):
+            return self.post('/api/ventas/', {'sucursal': self.suc, 'items': [{'codigo_unico': codigo}]})['total']
+
+        # El número de factura lo pone el sistema, aunque el cliente mande otro.
+        compra = comprar(juego, True)
+        self.assertEqual(compra['numero_factura'], f'FC-{compra["id"]:06d}')
+        self.assertNotEqual(comprar(juego, False)['numero_factura'], compra['numero_factura'])
+
+        # Sin precio propio la usada sale al precio normal; con él, cada pieza usa el suyo.
+        self.assertEqual(vender('ZEL-0001'), '500.00')
+        self.assertEqual(self.client.patch(url, {'precio_segunda_mano': '300.00'}).status_code, 200)
+        self.assertEqual((vender('ZEL-0002'), vender('ZEL-0003')), ('300.00', '500.00'))
+
+        # Solo videojuegos y consolas: ni en la compra, ni en la pieza, ni en el precio, ni cambiando el rubro.
+        comprar(mando, True, esperado=400)
+        comprar(mando, False)
+        pieza = self.client.get('/api/inventario/?codigo=MANDO-0001').data['results'][0]['id']
+        self.assertEqual(self.client.patch(f'/api/inventario/{pieza}/', {'segunda_mano': True}).status_code, 400)
+        self.assertEqual(self.client.patch(f'/api/productos/{mando["id"]}/', {'precio_segunda_mano': '90.00'}).status_code, 400)
+        self.assertEqual(self.client.patch(url, {'tipo': mando['tipo']}).status_code, 400)
+
+
+class TiendaPublicaTest(Base):
+    def test_catalogo_publico(self):
+        almacen = self.post('/api/ubicaciones/', {'nombre': 'Depósito', 'tipo': 'almacen'})['id']
+        prov = self.post('/api/proveedores/', {'nombre': 'X'})['id']
+        visible, oculto = self.crear_producto('VISIBLE', '100.00'), self.crear_producto('OCULTO', '50.00')
+        self.client.patch(f'/api/productos/{oculto["id"]}/', {'activo': False})
+
+        def comprar(ubicacion, cantidad, usado=False):
+            self.post('/api/compras/', {'ubicacion': ubicacion, 'proveedor': prov, 'detalles': [
+                {'producto': visible['id'], 'cantidad': cantidad, 'precio_unitario_compra': '60.00', 'segunda_mano': usado}]})
+
+        def tienda(cliente=APIClient()):
+            r = cliente.get('/api/tienda/productos/')
+            self.assertEqual(r.status_code, 200)
+            return r.data['results']
+
+        comprar(almacen, 2)
+        self.assertEqual([p['codigo_sku'] for p in tienda()], ['VISIBLE'])
+        self.assertEqual(tienda()[0]['disponibilidad'], [])  # lo del almacén no se recoge
+        comprar(self.suc, 3)
+        comprar(self.suc, 1, usado=True)
+        producto = tienda()[0]
+        self.assertEqual([dict(d) for d in producto['disponibilidad']], [{'sucursal': self.suc, 'segunda_mano': False}, {'sucursal': self.suc, 'segunda_mano': True}])
+        for campo in ('precio_compra_referencia', 'precio_mayor', 'stock'):
+            self.assertNotIn(campo, producto)
+
+        publico = APIClient()
+        self.assertEqual([s['nombre'] for s in publico.get('/api/tienda/sucursales/').data['results']], ['Centro'])
+        publico.credentials(HTTP_AUTHORIZATION='Bearer vencido')
+        self.assertEqual(len(tienda(publico)), 1)
+        self.assertEqual(publico.post('/api/tienda/productos/', {}).status_code, 405)
+        self.client.patch(f'/api/ubicaciones/{self.suc}/', {'activo': False})
+        self.assertEqual(tienda()[0]['disponibilidad'], [])
 
 
 @override_settings(MEDIA_ROOT=MEDIA_PRUEBAS)

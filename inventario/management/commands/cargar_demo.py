@@ -27,7 +27,7 @@ USUARIOS = [
 PRODUCTOS = [
     # tipo, sku, nombre, marca, categoría, precio, precio mayor, plataformas, extra
     ('videojuego', 'VJ-ZELDA-TOTK', 'The Legend of Zelda: Tears of the Kingdom', 'Nintendo', 'RPG', '450.00', '400.00', ['Nintendo Switch'],
-     {'videojuego': {'genero': 'Aventura', 'jugadores_loc': 1, 'trama': 'Link explora las islas del cielo de Hyrule.'}}),
+     {'videojuego': {'genero': 'Aventura', 'jugadores_loc': 1, 'trama': 'Link explora las islas del cielo de Hyrule.'}, 'precio_segunda_mano': '300.00'}),
     ('videojuego', 'VJ-FC25-PS5', 'EA Sports FC 25', 'EA', 'Deportes', '420.00', None, ['PlayStation 5'],
      {'videojuego': {'genero': 'Deportes', 'jugadores_loc': 4}}),
     ('videojuego', 'VJ-GOW-PS5', 'God of War Ragnarök', 'Sony', 'Acción', '380.00', None, ['PlayStation 5'],
@@ -38,7 +38,7 @@ PRODUCTOS = [
      {'consola': {'almacenamiento': '1TB SSD', 'cant_controles': 1}, 'contenido': {'items': ['Consola', 'DualSense', 'Cable HDMI', 'Cable de poder']}}),
     ('consola', 'CON-SWITCH-OLED', 'Nintendo Switch OLED', 'Nintendo', 'Consolas', '3200.00', None, [],
      {'consola': {'almacenamiento': '64GB', 'cant_controles': 2}}),
-    ('accesorio', 'ACC-DUALSENSE', 'Mando inalámbrico DualSense', 'Sony', 'Mandos', '550.00', None, ['PlayStation 5', 'PC'], {}),
+    ('accesorio', 'ACC-DUALSENSE', 'Mando inalámbrico DualSense', 'Sony', 'Mandos', '550.00', '480.00', ['PlayStation 5', 'PC'], {}),
     ('accesorio', 'ACC-PRO-CTRL', 'Nintendo Switch Pro Controller', 'Nintendo', 'Mandos', '520.00', None, ['Nintendo Switch'], {}),
     ('electronico', 'ELE-HX-CLOUD2', 'Audífonos HyperX Cloud II', 'HyperX', 'Audio', '650.00', '590.00', ['PC', 'PlayStation 5'], {}),
     ('electronico', 'ELE-JBL-GO3', 'Parlante JBL Go 3', 'JBL', 'Audio', '300.00', None, [], {}),
@@ -110,7 +110,7 @@ class Command(BaseCommand):
         for tipo, sku, nombre, marca, cat, precio, mayor, plats, extra in PRODUCTOS:
             prod[sku] = api.post('/api/productos/', {
                 'tipo': tipos[tipo], 'codigo_sku': sku, 'nombre': nombre, 'marca': marca, 'categoria': categorias[cat],
-                'precio_unitario': precio, 'precio_mayor': mayor, 'plataformas': [plataformas[p] for p in plats], **extra,
+                'precio_unitario': precio, 'plataformas': [plataformas[p] for p in plats], **extra,
             })['id']
         log(f'jefe: {len(categorias)} categorías y {len(prod)} productos de 4 rubros')
 
@@ -121,32 +121,34 @@ class Command(BaseCommand):
         api.post('/api/contactos/', {'proveedor': tecno, 'nombre': 'Ana Vargas', 'correo': 'ventas@tecnoimport.test', 'principal': True})
         log('jefe: 2 proveedores con contactos')
 
-        def comprar(proveedor, ubicacion, dias, lineas, factura):
+        def comprar(proveedor, ubicacion, dias, lineas):
             return api.post('/api/compras/', {
-                'proveedor': proveedor, 'ubicacion': ubicacion, 'fecha_compra': hace(dias), 'numero_factura': factura,
+                'proveedor': proveedor, 'ubicacion': ubicacion, 'fecha_compra': hace(dias),
                 'detalles': [{'producto': prod[sku], 'cantidad': n, 'precio_unitario_compra': p, 'segunda_mano': usado} for sku, n, p, usado in lineas],
             })
 
         compra1 = comprar(gamezone, almacen, 30, [
             ('VJ-ZELDA-TOTK', 6, '300.00', False), ('VJ-FC25-PS5', 8, '280.00', False), ('VJ-GOW-PS5', 5, '250.00', False),
             ('VJ-MARIO-KART', 6, '270.00', False), ('CON-PS5-SLIM', 4, '3900.00', False), ('ACC-DUALSENSE', 10, '380.00', False),
-        ], 'GZ-0001')
+        ])
         comprar(tecno, almacen, 25, [
             ('CON-SWITCH-OLED', 3, '2600.00', False), ('ACC-PRO-CTRL', 6, '350.00', False),
             ('ELE-HX-CLOUD2', 5, '450.00', False), ('ELE-JBL-GO3', 8, '190.00', False),
-        ], 'TI-0451')
-        comprar(gamezone, centro, 20, [('VJ-FC25-PS5', 3, '285.00', False), ('VJ-ZELDA-TOTK', 2, '200.00', True)], 'GZ-0007')
-        erronea = comprar(tecno, norte, 19, [('ELE-JBL-GO3', 2, '195.00', False)], 'TI-ERROR')
+        ])
+        comprar(gamezone, centro, 20, [('VJ-FC25-PS5', 3, '285.00', False), ('VJ-ZELDA-TOTK', 2, '200.00', True)])
+        erronea = comprar(tecno, norte, 19, [('ELE-JBL-GO3', 2, '195.00', False)])
         api.post(f'/api/compras/{erronea["id"]}/cancelar/', esperado=200)
         log('jefe: 3 compras (2 al almacén, 1 directa a Centro con usados) y 1 compra cancelada por error')
 
         api.patch(f'/api/productos/{prod["VJ-FC25-PS5"]}/', {'precio_unitario': '380.00'})
         api.patch(f'/api/productos/{prod["CON-PS5-SLIM"]}/', {'precio_unitario': '4950.00'})
-        api.patch(f'/api/productos/{prod["ACC-DUALSENSE"]}/', {'precio_mayor': '480.00'})
-        log('jefe: 3 cambios de precio (quedan en el historial)')
+        log('jefe: 2 cambios de precio (quedan en el historial)')
 
-        # --- Admin: traspasos del almacén a las sucursales y una pieza defectuosa.
+        # --- Admin: precios por mayor, traspasos del almacén a las sucursales y una pieza defectuosa.
         api.como(u['admin'])
+        for _, sku, _, _, _, _, mayor, _, _ in PRODUCTOS:
+            if mayor:
+                api.patch(f'/api/productos/{prod[sku]}/', {'precio_mayor': mayor})
 
         def piezas(sku, ubicacion, n, segunda_mano=False):
             codigos = list(Item.objects.filter(producto=prod[sku], ubicacion=ubicacion, estado=EstadoItem.DISPONIBLE, segunda_mano=segunda_mano)

@@ -153,7 +153,7 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'NOVA API',
+    'TITLE': 'CITRIC API',
     'DESCRIPTION': 'Catálogo, inventario por unidad, compras y ventas. Autenticación: JWT (`/api/auth/token/`).',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,

@@ -37,7 +37,7 @@ def tomar_items(lineas, campo, sucursal, fija_precio):
         elif not fija_precio and 'precio_unitario_aplicado' in linea:
             errores[linea['codigo_unico']] = 'Solo jefe de ventas o admin pueden cambiar el precio; usa un descuento.'
         else:
-            linea.setdefault('precio_unitario_aplicado', item.producto.precio_unitario)
+            linea.setdefault('precio_unitario_aplicado', item.producto.precio_catalogo(item.segunda_mano))
             if linea['descuento'] > linea['precio_unitario_aplicado']:
                 errores[linea['codigo_unico']] = 'El descuento supera al precio.'
     if errores:

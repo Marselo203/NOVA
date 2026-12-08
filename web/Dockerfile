@@ -5,6 +5,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 ARG VITE_API_URL
+ARG VITE_WHATSAPP
+ARG VITE_INSTAGRAM
 RUN npm run build
 
 FROM caddy:2-alpine

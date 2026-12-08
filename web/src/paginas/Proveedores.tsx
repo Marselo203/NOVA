@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { api, fecha, moneda, qs, type Pagina, type S } from '../api'
+import { api, bs, fecha, moneda, qs, type Pagina, type S } from '../api'
 import { BuscadorProducto, Campo, Confirmar, Encabezado, ErrorApi, Estado, Modal, Paginador, Tabla, invalidarListas, useAccion, useCarga, useListado } from '../ui'
 
 function FormProveedor({ proveedor, onCerrar, onGuardado }: { proveedor?: S<'Proveedor'>; onCerrar: () => void; onGuardado: (p: S<'Proveedor'>) => void }) {
-  const [d, setD] = useState({ nombre: proveedor?.nombre ?? '', fecha_contacto: proveedor?.fecha_contacto ?? '', activo: proveedor?.activo ?? true })
+  const [d, setD] = useState({ nombre: proveedor?.nombre ?? '', fecha_contacto: proveedor?.fecha_contacto ?? '', tipo_cambio: proveedor?.tipo_cambio ?? '', activo: proveedor?.activo ?? true })
   const accion = useAccion()
   const guardar = (e: React.FormEvent) => {
     e.preventDefault()
     accion.ejecutar(async () => {
-      const p = await api<S<'Proveedor'>>(proveedor ? `/proveedores/${proveedor.id}/` : '/proveedores/', { method: proveedor ? 'PATCH' : 'POST', body: { ...d, fecha_contacto: d.fecha_contacto || null } })
+      const p = await api<S<'Proveedor'>>(proveedor ? `/proveedores/${proveedor.id}/` : '/proveedores/', { method: proveedor ? 'PATCH' : 'POST', body: { ...d, fecha_contacto: d.fecha_contacto || null, tipo_cambio: d.tipo_cambio || null } })
       invalidarListas()
       onGuardado(p)
     })
@@ -19,6 +19,7 @@ function FormProveedor({ proveedor, onCerrar, onGuardado }: { proveedor?: S<'Pro
       <form className="formulario" onSubmit={guardar}>
         <Campo etiqueta="Razón social" ancho="completo"><input required value={d.nombre} onChange={(e) => setD({ ...d, nombre: e.target.value })} /></Campo>
         <Campo etiqueta="Inicio de la relación"><input type="date" value={d.fecha_contacto} onChange={(e) => setD({ ...d, fecha_contacto: e.target.value })} /></Campo>
+        <Campo etiqueta="Valor del dólar (Bs)" ayuda="Se usa en sus próximas compras en $us; las ya registradas no cambian."><input type="number" min="0.01" max="999.99" step="0.01" value={d.tipo_cambio} onChange={(e) => setD({ ...d, tipo_cambio: e.target.value })} /></Campo>
         <Campo etiqueta=""><span className="check"><input type="checkbox" checked={d.activo} onChange={(e) => setD({ ...d, activo: e.target.checked })} /> Activo</span></Campo>
         <div className="campo-completo"><ErrorApi error={accion.error} /></div>
         <div className="pie-formulario">
@@ -110,8 +111,9 @@ export function Proveedor() {
   return (
     <>
       <Encabezado titulo={p.nombre} subtitulo={<Link to="/proveedores">← Proveedores</Link>}>
+        {p.tipo_cambio && <span className="tenue">Dólar a {bs(p.tipo_cambio)}</span>}
         <Estado valor={p.activo ? 'activo' : 'inactivo'} />
-        <Link className="btn" to="/compras/nueva">Nueva compra</Link>
+        <Link className="btn" to={`/compras/nueva?proveedor=${p.id}`}>Nueva compra</Link>
         <button className="btn btn-primario" onClick={() => setEditando(true)}>Editar</button>
       </Encabezado>
       <ErrorApi error={accion.error} />

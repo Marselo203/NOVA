@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Logo CITRIC</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#D8B160}a:hover{color:#F1D58C}
+</style>
+</helmet>
+<div style="width: 1080px; height: 1080px; box-sizing: border-box; padding: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 64px; background: {{bg}}">
+<svg viewBox="-206 -252 438 404" role="img" aria-label="Valknut dorado" style="width: 460px; height: 424px; display: block; overflow: visible">
+<defs>
+<linearGradient id="oro" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" style="stop-color: #F8E39A"></stop>
+<stop offset="0.32" style="stop-color: #DDB14E"></stop>
+<stop offset="0.58" style="stop-color: #B4842B"></stop>
+<stop offset="0.8" style="stop-color: #EBC76A"></stop>
+<stop offset="1" style="stop-color: #A0711F"></stop>
+</linearGradient>
+</defs>
+<path d="M84.3 100 L-122.4 100 L-19.1 -79 L-4 -53 L-77.4 74 L69.3 74 Z M224 100 L130.5 100 L115.5 74 L179 74 L50.8 -148 L19.1 -93 L4 -119 L50.8 -200 Z" style="fill: url(#oro)"></path>
+<path d="M-105.1 56 L-198.6 56 L-25.4 -244 L21.4 -163 L6.3 -137 L-25.4 -192 L-153.6 30 L-90.1 30 Z M147.8 56 L-58.9 56 L-43.9 30 L102.8 30 L29.4 -97 L44.5 -123 Z" style="fill: url(#oro)"></path>
+<path d="M147.8 144 L-198.6 144 L-151.8 63 L-121.8 63 L-153.6 118 L102.8 118 L71 63 L101 63 Z M-25.4 -156 L78 23 L47.9 23 L-25.4 -104 L-98.7 23 L-128.8 23 Z" style="fill: url(#oro)"></path>
+</svg><h1 style="margin: 0 -0.24em 0 0; font-family: 'Cinzel', Georgia, serif; font-weight: 600; font-size: 116px; line-height: 1; letter-spacing: 0.24em; color: {{ink}}">CITRIC</h1>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fondo":{"editor":"enum","options":["Oscuro","Claro"],"default":"Oscuro"},"$preview":{"width":1080,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const claro = (this.props.fondo ?? 'Oscuro') === 'Claro';
+    return { bg: claro ? '#F6F1E6' : '#0F0E0C', ink: claro ? '#8F6A22' : '#D8B160' };
+  }
+}
+</script>
+</body>
+</html>

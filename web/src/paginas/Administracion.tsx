@@ -30,7 +30,7 @@ export function HistorialPrecios() {
             return `${v > 0 ? '▲ +' : '▼ '}${v.toFixed(1)} %`
           },
         },
-        { titulo: 'Mayor', celda: (h) => <>{h.precio_mayor_anterior !== h.precio_mayor && h.precio_mayor_anterior && <span className="tenue">{moneda(h.precio_mayor_anterior)} → </span>}{moneda(h.precio_mayor)}</>, num: true },
+        ...(puede('precioMayor') ? [{ titulo: 'Mayor', celda: (h: S<'HistorialPrecio'>) => <>{h.precio_mayor_anterior !== h.precio_mayor && h.precio_mayor_anterior && <span className="tenue">{moneda(h.precio_mayor_anterior)} → </span>}{moneda(h.precio_mayor)}</>, num: true }] : []),
         { titulo: 'Por', celda: (h) => h.usuario_nombre },
       ]} />
       <Paginador pagina={listado.pagina} total={listado.data?.count ?? 0} setPagina={listado.setPagina} />

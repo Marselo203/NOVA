@@ -7,6 +7,10 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
 
+# Códigos de rubro que admiten piezas de segunda mano.
+RUBROS_SEGUNDA_MANO = ('videojuego', 'consola')
+
+
 class TipoProducto(models.Model):
     """Rubro: accesorio, videojuego, consola, ropa... Nuevo rubro = nueva fila, sin migración."""
     codigo = models.SlugField(max_length=30, unique=True)
@@ -53,7 +57,9 @@ class Producto(models.Model):
     contenido = models.JSONField(null=True, blank=True)
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
     precio_mayor = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    precio_segunda_mano = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, help_text='Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal.')
     precio_compra_referencia = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    precio_compra_usd = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True, editable=False, help_text='Último costo en dólares; vacío si la última compra fue en Bs.')
     plataformas = models.ManyToManyField(Plataforma, blank=True, db_table='producto_plataforma', related_name='productos')
     palabras_clave = models.GeneratedField(
         expression=SearchVector('nombre', 'marca', 'modelo', 'codigo_sku', 'descripcion', config='spanish'),
@@ -70,11 +76,15 @@ class Producto(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(precio_unitario__gte=0), name='producto_precio_unitario_gte_0'),
             models.CheckConstraint(condition=Q(precio_mayor__gte=0), name='producto_precio_mayor_gte_0'),
+            models.CheckConstraint(condition=Q(precio_segunda_mano__gte=0), name='producto_precio_segunda_mano_gte_0'),
             models.CheckConstraint(condition=Q(precio_compra_referencia__gte=0), name='producto_precio_compra_ref_gte_0'),
         ]
 
     def __str__(self):
         return f'{self.codigo_sku} - {self.nombre}'
+
+    def precio_catalogo(self, segunda_mano):
+        return self.precio_segunda_mano if segunda_mano and self.precio_segunda_mano is not None else self.precio_unitario
 
 
 class VideojuegoExt(models.Model):

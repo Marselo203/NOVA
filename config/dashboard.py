@@ -8,7 +8,8 @@ from rest_framework import serializers, viewsets
 from rest_framework.response import Response
 
 from catalogo.models import Producto
-from inventario.models import EstadoItem, Item
+from catalogo.stock import agotados, stock_por_ubicacion, sucursales_activas
+from inventario.models import EstadoItem, Item, TipoUbicacion, Ubicacion
 from ventas.models import CambioVenta, EstadoVenta, Venta, VentaDetalle
 
 from .permisos import JEFE, VENDEDOR, es_jefe, permitir
@@ -46,6 +47,25 @@ class _StockBajo(serializers.Serializer):
     stock = serializers.IntegerField()
 
 
+class _Reponer(serializers.Serializer):
+    id = serializers.IntegerField()
+    nombre = serializers.CharField()
+    agotado_en = serializers.ListField(child=serializers.CharField())
+    almacen = serializers.IntegerField(help_text='Piezas disponibles en almacenes.')
+
+
+def _reponer(sucursales):
+    """Productos agotados en alguna de `sucursales` ({id: nombre}); primero los que se pueden traer del almacén."""
+    almacenes = set(Ubicacion.objects.filter(tipo=TipoUbicacion.ALMACEN).values_list('id', flat=True))
+    en_almacen = Count('items', filter=Q(items__estado=EstadoItem.DISPONIBLE, items__ubicacion__in=almacenes))
+    productos = agotados(Producto.objects.filter(activo=True), list(sucursales)).annotate(almacen=en_almacen, stock_ubicaciones=stock_por_ubicacion())
+    filas = []
+    for p in productos.order_by('-almacen', 'nombre')[:8]:
+        con_stock = {f['ubicacion'] for f in p.stock_ubicaciones}
+        filas.append({'id': p.id, 'nombre': p.nombre, 'almacen': p.almacen, 'agotado_en': [n for i, n in sucursales.items() if i not in con_stock]})
+    return filas
+
+
 class DashboardSerializer(serializers.Serializer):
     desde = serializers.DateField()
     hasta = serializers.DateField()
@@ -60,6 +80,7 @@ class DashboardSerializer(serializers.Serializer):
     top_productos = _Producto(many=True)
     stock_por_ubicacion = _Stock(many=True)
     stock_bajo = _StockBajo(many=True)
+    reponer = _Reponer(many=True)
 
 
 def _resumen(qs):
@@ -99,6 +120,9 @@ class DashboardViewSet(viewsets.ViewSet):
             ganancia = vigentes.aggregate(g=Sum(costo))['g'] or 0
 
         disponibles = Item.objects.filter(estado=EstadoItem.DISPONIBLE)
+        sucursales = sucursales_activas().order_by('nombre')
+        if sucursal:
+            sucursales = sucursales.filter(pk=sucursal)
         umbral = int(p.get('umbral') or 2)
         data = {
             'desde': desde, 'hasta': hasta,
@@ -115,5 +139,6 @@ class DashboardViewSet(viewsets.ViewSet):
             'stock_bajo': Producto.objects.filter(activo=True)
                 .annotate(stock=Count('items', filter=Q(items__estado=EstadoItem.DISPONIBLE)))
                 .filter(stock__lte=umbral).order_by('stock', 'nombre').values('id', 'codigo_sku', 'nombre', 'stock')[:20],
+            'reponer': _reponer(dict(sucursales.values_list('id', 'nombre'))),
         }
         return Response(DashboardSerializer(data).data)

@@ -10,7 +10,7 @@ from config.permisos import JEFE, LECTURA, VENDEDOR, permitir
 from proveedores.models import ProductoProveedor
 
 from .models import Compra, CompraDetalle, EstadoCompra, EstadoItem, Item, Traspaso, Ubicacion
-from .serializers import CambioCompraSerializer, CompraSerializer, ItemSerializer, TraspasoSerializer, UbicacionSerializer
+from .serializers import CambioCompraSerializer, CompraSerializer, ItemSerializer, TraspasoSerializer, UbicacionSerializer, fijar_costo
 
 
 class UbicacionViewSet(FiltrosMixin, viewsets.ModelViewSet):
@@ -88,8 +88,7 @@ def recalcular_precios_compra(compra):
         producto = detalle.producto
         ultimo = vigentes.filter(producto=producto).first()
         if ultimo:
-            producto.precio_compra_referencia = ultimo.precio_unitario_compra
-            producto.save(update_fields=['precio_compra_referencia'])
+            fijar_costo(producto, ultimo)
         ultimo_proveedor = vigentes.filter(producto=producto, compra__proveedor=compra.proveedor).first()
         if ultimo_proveedor:
             ProductoProveedor.objects.filter(producto=producto, proveedor=compra.proveedor).update(precio_compra_actual=ultimo_proveedor.precio_unitario_compra)

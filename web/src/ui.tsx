@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, media, qs, todos, type Pagina, type S } from './api'
+import { Dibujo } from './dibujo'
 
 /** GET a la API que se recarga cuando cambia la ruta. `null` = no cargar todavía. */
 export function useCarga<T>(ruta: string | null) {
@@ -268,10 +269,10 @@ export function Confirmar({ texto, onSi, children, clase = 'btn' }: { texto: str
   return <button className={clase} onClick={() => window.confirm(texto) && onSi()}>{children}</button>
 }
 
-/** Foto principal del producto (o sus iniciales si no tiene). */
-export function Miniatura({ producto, tam = 40 }: { producto: Pick<S<'Producto'>, 'nombre' | 'fotos'>; tam?: number }) {
+/** Foto principal del producto (o el dibujo de su rubro si no tiene). */
+export function Miniatura({ producto, tam = 40 }: { producto: Pick<S<'Producto'>, 'rubro' | 'fotos'>; tam?: number }) {
   const foto = producto.fotos?.[0]
   return foto
     ? <img className="miniatura" src={media(foto.url)} alt="" width={tam} height={tam} loading="lazy" />
-    : <span className="miniatura miniatura-vacia" style={{ width: tam, height: tam }} aria-hidden>{producto.nombre.slice(0, 2).toUpperCase()}</span>
+    : <span className="miniatura" style={{ width: tam, height: tam }}><Dibujo rubro={producto.rubro} /></span>
 }

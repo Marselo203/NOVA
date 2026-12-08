@@ -1,6 +1,6 @@
 from django.contrib.postgres.search import SearchQuery
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Case, Count, F, Q, Value, When
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
@@ -9,11 +9,12 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from config.api import FiltrosMixin
-from config.permisos import ESCRITURA, JEFE, LECTURA, VENDEDOR, permitir
+from config.permisos import ESCRITURA, JEFE, LECTURA, VENDEDOR, es_admin, permitir
 from inventario.models import EstadoItem, Item
 
 from .models import MAX_FOTOS, Categoria, HistorialPrecio, Plataforma, Producto, ProductoFoto, TipoProducto
 from .serializers import CategoriaSerializer, HistorialPrecioSerializer, PlataformaSerializer, ProductoFotoSerializer, ProductoSerializer, TipoProductoSerializer
+from .stock import agotados, stock_por_ubicacion, sucursales_activas
 
 
 class TipoProductoViewSet(FiltrosMixin, viewsets.ModelViewSet):
@@ -49,18 +50,23 @@ class StockUbicacionSerializer(serializers.Serializer):
 
 
 class ProductoViewSet(FiltrosMixin, viewsets.ModelViewSet):
-    """?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación."""
-    queryset = Producto.objects.select_related('videojuego', 'consola').prefetch_related('plataformas', 'fotos').order_by('nombre')
+    """?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+    ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock."""
+    queryset = Producto.objects.select_related('tipo', 'videojuego', 'consola').prefetch_related('plataformas', 'fotos').order_by('nombre')
     serializer_class = ProductoSerializer
     permisos = permitir({JEFE, VENDEDOR}, *LECTURA, 'stock') | permitir({JEFE}, *ESCRITURA, 'subir_foto', 'borrar_foto', 'foto_principal')
     filtros = {'tipo': 'tipo__codigo', 'categoria': 'categoria', 'plataforma': 'plataformas', 'marca': 'marca__iexact', 'activo': 'activo'}
-    filtros_extra = ('q', 'ubicacion')
+    filtros_extra = ('q', 'ubicacion', 'agotado', 'orden')
 
     def get_queryset(self):
         disponibles = Q(items__estado=EstadoItem.DISPONIBLE)
         if ubicacion := self.request.query_params.get('ubicacion'):
             disponibles &= Q(items__ubicacion=ubicacion)
-        qs = super().get_queryset().annotate(stock=Count('items', filter=disponibles))
+        qs = super().get_queryset().annotate(stock=Count('items', filter=disponibles), stock_ubicaciones=stock_por_ubicacion())
+        if self.request.query_params.get('agotado') == 'true':
+            qs = agotados(qs, list(sucursales_activas().values_list('id', flat=True)))
+        if self.request.query_params.get('orden') == 'disponibles':
+            qs = qs.order_by(Case(When(stock__gt=0, then=Value(0)), default=Value(1)), 'nombre')
         if q := self.request.query_params.get('q'):
             qs = qs.filter(
                 Q(palabras_clave=SearchQuery(q, config='spanish', search_type='websearch'))
@@ -128,3 +134,8 @@ class HistorialPrecioViewSet(FiltrosMixin, mixins.ListModelMixin, mixins.Retriev
     serializer_class = HistorialPrecioSerializer
     permisos = permitir({JEFE}, *LECTURA)
     filtros = {'producto': 'producto', 'usuario': 'usuario', 'desde': 'fecha__date__gte', 'hasta': 'fecha__date__lte'}
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        # Si solo cambió el precio por mayor, a quien no es admin la fila no le diría nada.
+        return qs if es_admin(self.request.user) else qs.exclude(precio_unitario_anterior=F('precio_unitario'))

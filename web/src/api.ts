@@ -104,6 +104,12 @@ export const todos = <T,>(ruta: string) => api<Pagina<T>>(ruta + (ruta.includes(
 
 const formatoMoneda = new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BOB' })
 export const moneda = (v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? '—' : formatoMoneda.format(Number(v)))
+const formatoCorto = new Intl.NumberFormat('es-BO', { maximumFractionDigits: 2 })
+/** Rubros que admiten piezas usadas. Espejo de RUBROS_SEGUNDA_MANO del backend. */
+export const admiteSegundaMano = (rubro?: string) => rubro === 'videojuego' || rubro === 'consola'
+/** Sin decimales si no hacen falta: "Bs 4.950". Para pantallas de lectura rápida. */
+export const bs = (v: string | number) => `Bs ${formatoCorto.format(Number(v))}`
+export const usd = (v: string | number) => `$us ${formatoCorto.format(Number(v))}`
 export const fecha = (v: string | null | undefined) => (v ? new Date(v).toLocaleString('es-BO', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
 export const soloFecha = (v: string) => new Date(v + 'T00:00:00').toLocaleDateString('es-BO', { day: '2-digit', month: 'short' })
 export const hoyISO = (diasAtras = 0) => {

@@ -1,28 +1,42 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { api, fecha, moneda, qs, type Pagina, type S } from '../api'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { admiteSegundaMano, api, fecha, bs, moneda, qs, usd, type Pagina, type S } from '../api'
 import { BuscadorProducto, Campo, Confirmar, Encabezado, ErrorApi, Estado, Modal, Paginador, Selector, Tabla, useAccion, useCarga, useLista, useListado } from '../ui'
 
-type LineaCompra = { producto: number; nombre: string; cantidad: string; precio: string; segunda_mano: boolean }
-type ProductoConCosto = S<'Producto'> & { precio_compra_referencia?: string | null }
+type LineaCompra = { producto: number; nombre: string; rubro: string; cantidad: string; dolares: boolean; precio: string; segunda_mano: boolean } // precio: en la moneda elegida
+type ProductoConCosto = S<'Producto'> & { precio_compra_referencia?: string | null; precio_compra_usd?: string | null }
 
-const totalCompra = (ls: LineaCompra[]) => ls.reduce((s, l) => s + Number(l.cantidad || 0) * Number(l.precio || 0), 0)
-const lineasCompraApi = (ls: LineaCompra[]) => ls.map((l) => ({ producto: l.producto, cantidad: Number(l.cantidad), precio_unitario_compra: l.precio, segunda_mano: l.segunda_mano }))
+/** Costo en Bs. En centavos enteros, para redondear igual que el servidor. */
+const costoBs = (l: LineaCompra, cambio: string) => (l.dolares ? Math.round((Math.round(Number(l.precio) * 100) * Math.round(Number(cambio) * 100)) / 100) / 100 : Number(l.precio))
+const totalCompra = (ls: LineaCompra[], cambio: string) => ls.reduce((s, l) => s + Number(l.cantidad || 0) * costoBs(l, cambio), 0)
+const lineasCompraApi = (ls: LineaCompra[], cambio: string) => ls.map((l) => ({ producto: l.producto, cantidad: Number(l.cantidad), segunda_mano: l.segunda_mano, ...(l.dolares ? { precio_usd: l.precio, tipo_cambio: cambio || null } : { precio_unitario_compra: l.precio }) }))
 
-function LineasCompra({ lineas, setLineas }: { lineas: LineaCompra[]; setLineas: (ls: LineaCompra[]) => void }) {
+/** Valor del dólar: el del proveedor, hasta que se escribe otro para esta compra. */
+function useTipoCambio(proveedor: number | null) {
+  const [escrito, setEscrito] = useState<string | null>(null)
+  const delProveedor = useLista<S<'Proveedor'>>('/proveedores/').find((p) => p.id === proveedor)?.tipo_cambio
+  return [escrito ?? delProveedor ?? '', setEscrito] as const
+}
+
+function CampoCambio({ valor, onCambio, requerido }: { valor: string; onCambio: (v: string) => void; requerido: boolean }) {
+  return <Campo etiqueta="Valor del dólar (Bs)" ayuda="Solo para los costos en $us."><input type="number" min="0.01" max="999.99" step="0.01" required={requerido} value={valor} onChange={(e) => onCambio(e.target.value)} /></Campo>
+}
+
+function LineasCompra({ lineas, setLineas, cambio: tipoCambio }: { cambio: string; lineas: LineaCompra[]; setLineas: (ls: LineaCompra[]) => void }) {
   const editar = (i: number, cambio: Partial<LineaCompra>) => setLineas(lineas.map((l, j) => (j === i ? { ...l, ...cambio } : l)))
   return (
     <div className="pila">
       <BuscadorProducto
         placeholder="Agregar producto (nombre o SKU)…"
-        onElegir={(p: ProductoConCosto) => setLineas([...lineas, { producto: p.id, nombre: p.nombre, cantidad: '1', precio: p.precio_compra_referencia ?? '', segunda_mano: false }])}
+        onElegir={(p: ProductoConCosto) => setLineas([...lineas, { producto: p.id, nombre: p.nombre, rubro: p.rubro, cantidad: '1', dolares: Boolean(p.precio_compra_usd), precio: p.precio_compra_usd ?? p.precio_compra_referencia ?? '', segunda_mano: false }])}
       />
       <Tabla filas={lineas.map((l, i) => ({ ...l, i }))} clave={(l) => l.i} vacio="Agrega los productos comprados." columnas={[
         { titulo: 'Producto', celda: (l) => l.nombre },
         { titulo: 'Cantidad', ancho: '100px', celda: (l) => <input type="number" min="1" required value={l.cantidad} onChange={(e) => editar(l.i, { cantidad: e.target.value })} aria-label="Cantidad" /> },
-        { titulo: 'Costo unitario', ancho: '140px', celda: (l) => <input type="number" min="0" step="0.01" required value={l.precio} onChange={(e) => editar(l.i, { precio: e.target.value })} aria-label="Costo unitario" /> },
-        { titulo: 'Usado', celda: (l) => <input type="checkbox" checked={l.segunda_mano} onChange={(e) => editar(l.i, { segunda_mano: e.target.checked })} aria-label="Segunda mano" /> },
-        { titulo: 'Subtotal', num: true, celda: (l) => moneda(Number(l.cantidad || 0) * Number(l.precio || 0)) },
+        { titulo: 'Moneda', ancho: '100px', celda: (l) => <select value={l.dolares ? 'usd' : 'bs'} onChange={(e) => editar(l.i, { dolares: e.target.value === 'usd', precio: '' })} aria-label={`Moneda de ${l.nombre}`}><option value="bs">Bs</option><option value="usd">$us</option></select> },
+        { titulo: 'Costo unitario', ancho: '140px', celda: (l) => <><input type="number" min="0" step="0.01" required value={l.precio} onChange={(e) => editar(l.i, { precio: e.target.value })} aria-label={`Costo unitario en ${l.dolares ? 'dólares' : 'bolivianos'}`} />{l.dolares && <div className="tenue">{Number(tipoCambio) ? `= ${bs(costoBs(l, tipoCambio))}` : 'Falta el valor del dólar'}</div>}</> },
+        { titulo: 'Usado', celda: (l) => admiteSegundaMano(l.rubro) && <input type="checkbox" checked={l.segunda_mano} onChange={(e) => editar(l.i, { segunda_mano: e.target.checked })} aria-label="Segunda mano" /> },
+        { titulo: 'Subtotal', num: true, celda: (l) => moneda(totalCompra([l], tipoCambio)) },
         { titulo: '', celda: (l) => <button type="button" className="btn btn-icono" aria-label="Quitar" onClick={() => setLineas(lineas.filter((_, j) => j !== l.i))}>✕</button> },
       ]} />
     </div>
@@ -67,15 +81,17 @@ export function Compras() {
 
 export function NuevaCompra() {
   const navegar = useNavigate()
-  const [d, setD] = useState({ proveedor: null as number | null, ubicacion: null as number | null, numero_factura: '', fecha: '' })
+  const [params] = useSearchParams()
+  const [d, setD] = useState({ proveedor: Number(params.get('proveedor')) || null, ubicacion: null as number | null, fecha: '' })
   const [lineas, setLineas] = useState<LineaCompra[]>([])
+  const [cambio, setCambio] = useTipoCambio(d.proveedor)
   const accion = useAccion()
 
   const guardar = (e: React.FormEvent) => {
     e.preventDefault()
     accion.ejecutar(async () => {
       const c = await api<S<'Compra'>>('/compras/', {
-        body: { proveedor: d.proveedor, ubicacion: d.ubicacion, numero_factura: d.numero_factura, ...(d.fecha ? { fecha_compra: new Date(d.fecha).toISOString() } : {}), detalles: lineasCompraApi(lineas) },
+        body: { proveedor: d.proveedor, ubicacion: d.ubicacion, ...(d.fecha ? { fecha_compra: new Date(d.fecha).toISOString() } : {}), detalles: lineasCompraApi(lineas, cambio) },
       })
       navegar(`/compras/${c.id}`)
     })
@@ -86,18 +102,18 @@ export function NuevaCompra() {
       <Encabezado titulo="Nueva compra" subtitulo={<Link to="/compras">← Compras</Link>} />
       <form className="pila" onSubmit={guardar}>
         <div className="tarjeta formulario">
-          <Campo etiqueta="Proveedor"><Selector<S<'Proveedor'>> ruta="/proveedores/?activo=true" valor={d.proveedor} onCambio={(v) => setD({ ...d, proveedor: v })} texto={(p) => p.nombre} requerido /></Campo>
+          <Campo etiqueta="Proveedor"><Selector<S<'Proveedor'>> ruta="/proveedores/?activo=true" valor={d.proveedor} onCambio={(v) => (setD({ ...d, proveedor: v }), setCambio(null))} texto={(p) => p.nombre} requerido /></Campo>
           <Campo etiqueta="Destino de la mercadería" ayuda="Un almacén o directo a una sucursal."><Selector<S<'Ubicacion'>> ruta="/ubicaciones/?activo=true" valor={d.ubicacion} onCambio={(v) => setD({ ...d, ubicacion: v })} texto={(u) => `${u.nombre} (${u.tipo})`} requerido /></Campo>
-          <Campo etiqueta="N.º de factura"><input value={d.numero_factura} onChange={(e) => setD({ ...d, numero_factura: e.target.value })} /></Campo>
+          <CampoCambio valor={cambio} onCambio={setCambio} requerido={lineas.some((l) => l.dolares)} />
           <Campo etiqueta="Fecha" ayuda="Vacío = ahora."><input type="datetime-local" value={d.fecha} onChange={(e) => setD({ ...d, fecha: e.target.value })} /></Campo>
         </div>
         <section className="tarjeta">
           <h2>Productos</h2>
-          <LineasCompra lineas={lineas} setLineas={setLineas} />
+          <LineasCompra lineas={lineas} setLineas={setLineas} cambio={cambio} />
         </section>
         <ErrorApi error={accion.error} />
         <div className="fila separar tarjeta">
-          <span>Total: <strong className="kpi-valor" style={{ fontSize: '1.3rem' }}>{moneda(totalCompra(lineas))}</strong> <span className="tenue">· se crearán {lineas.reduce((s, l) => s + Number(l.cantidad || 0), 0)} piezas con código único</span></span>
+          <span>Total: <strong className="kpi-valor" style={{ fontSize: '1.3rem' }}>{moneda(totalCompra(lineas, cambio))}</strong> <span className="tenue">· la factura se numera sola y se crearán {lineas.reduce((s, l) => s + Number(l.cantidad || 0), 0)} piezas con código único</span></span>
           <button className="btn btn-primario" disabled={!lineas.length || accion.enviando}>{accion.enviando ? 'Registrando…' : 'Registrar compra'}</button>
         </div>
       </form>
@@ -111,6 +127,7 @@ function ModalCambioProveedor({ compra, onCerrar, onHecho }: { compra: S<'Compra
   const piezas = useCarga<Pagina<S<'Item'>>>(`/inventario/${qs({ compra: compra.id, page_size: 1000 })}`).data?.results ?? []
   const [devueltos, setDevueltos] = useState<string[]>([])
   const [nuevos, setNuevos] = useState<LineaCompra[]>([])
+  const [cambio, setCambio] = useTipoCambio(compra.proveedor)
   const [ubicacion, setUbicacion] = useState<number | null>(compra.ubicacion)
   const [motivo, setMotivo] = useState('')
   const accion = useAccion()
@@ -118,10 +135,10 @@ function ModalCambioProveedor({ compra, onCerrar, onHecho }: { compra: S<'Compra
 
   const cambiables = piezas.filter((i) => CAMBIABLES.includes(i.estado!))
   const valorDevuelto = cambiables.filter((i) => devueltos.includes(i.codigo_unico)).reduce((s, i) => s + (costo.get(i.compra_detalle!) ?? 0), 0)
-  const diferencia = totalCompra(nuevos) - valorDevuelto
+  const diferencia = totalCompra(nuevos, cambio) - valorDevuelto
 
   const enviar = () =>
-    accion.ejecutar(async () => (await api(`/compras/${compra.id}/cambiar/`, { body: { devueltos, nuevos: lineasCompraApi(nuevos), ubicacion, motivo } }), onHecho()))
+    accion.ejecutar(async () => (await api(`/compras/${compra.id}/cambiar/`, { body: { devueltos, nuevos: lineasCompraApi(nuevos, cambio), ubicacion, motivo } }), onHecho()))
 
   return (
     <Modal abierto titulo={`Cambio con ${compra.proveedor_nombre}`} onCerrar={onCerrar} ancho={900}>
@@ -139,15 +156,16 @@ function ModalCambioProveedor({ compra, onCerrar, onHecho }: { compra: S<'Compra
         </section>
         <section>
           <h3>2. Lo que el proveedor da a cambio</h3>
-          <LineasCompra lineas={nuevos} setLineas={setNuevos} />
+          <LineasCompra lineas={nuevos} setLineas={setNuevos} cambio={cambio} />
         </section>
         <div className="formulario">
           <Campo etiqueta="Destino de lo recibido"><Selector<S<'Ubicacion'>> ruta="/ubicaciones/?activo=true" valor={ubicacion} onCambio={setUbicacion} texto={(u) => u.nombre} /></Campo>
+          <CampoCambio valor={cambio} onCambio={setCambio} requerido={nuevos.some((l) => l.dolares)} />
           <Campo etiqueta="Motivo"><input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Campo>
         </div>
         <dl className="datos tarjeta">
           <div><dt>Se entrega</dt><dd>{moneda(valorDevuelto)}</dd></div>
-          <div><dt>Se recibe</dt><dd>{moneda(totalCompra(nuevos))}</dd></div>
+          <div><dt>Se recibe</dt><dd>{moneda(totalCompra(nuevos, cambio))}</dd></div>
           <div><dt>Se paga de diferencia</dt><dd className="kpi-valor" style={{ fontSize: '1.3rem' }}>{moneda(Math.max(0, diferencia))}</dd></div>
         </dl>
         {diferencia < 0 && nuevos.length > 0 && <div className="aviso aviso-error">Lo recibido vale menos que lo entregado. No hay devolución de dinero.</div>}
@@ -174,6 +192,7 @@ export function Compra() {
   return (
     <>
       <Encabezado titulo={`Compra #${c.id}`} subtitulo={<Link to="/compras">← Compras</Link>}>
+        <button className="btn" onClick={() => window.print()}>Imprimir factura</button>
         {c.estado !== 'cancelada' && <button className="btn btn-primario" onClick={() => setCambiando(true)}>Cambio con proveedor</button>}
         {c.estado !== 'cancelada' && !c.cambios.length && (
           <Confirmar clase="btn btn-peligro" texto="¿Cancelar la compra? Sus piezas salen del inventario. Solo se puede si ninguna se vendió ni traspasó." onSi={cancelar}>Cancelar compra</Confirmar>
@@ -194,7 +213,8 @@ export function Compra() {
           <Tabla filas={c.detalles} clave={(d) => d.id} columnas={[
             { titulo: 'Producto', celda: (d) => <Link to={`/productos/${d.producto}`}>{d.producto_nombre}</Link> },
             { titulo: 'Cantidad', celda: (d) => d.cantidad, num: true },
-            { titulo: 'Costo', celda: (d) => moneda(d.precio_unitario_compra), num: true },
+            { titulo: 'Costo', celda: (d) => <>{moneda(d.precio_unitario_compra)}{d.precio_usd && <div className="tenue">{usd(d.precio_usd)} a {bs(d.tipo_cambio!)}</div>}</>, num: true },
+            { titulo: 'Subtotal', celda: (d) => moneda(d.cantidad * Number(d.precio_unitario_compra)), num: true },
             { titulo: 'Piezas generadas', celda: (d) => <span className="mono">{d.items.join(', ') || '—'}</span> },
             { titulo: 'Origen', celda: (d) => (d.cambio ? <span className="insignia insignia-info">por cambio</span> : '') },
           ]} />

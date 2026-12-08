@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { api, fecha, media, moneda, qs, type S } from '../api'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { admiteSegundaMano, api, bs, fecha, media, moneda, qs, usd, type S } from '../api'
 import { useSesion } from '../auth'
 import { Campo, Confirmar, Encabezado, ErrorApi, Estado, Miniatura, Modal, Paginador, Selector, Tabla, invalidarListas, useAccion, useCarga, useLista, useListado } from '../ui'
 
@@ -26,15 +26,19 @@ function useNombresTipo() {
 export function Productos() {
   const { puede } = useSesion()
   const navegar = useNavigate()
-  const [f, setF] = useState({ q: '', tipo: '', categoria: undefined as number | undefined, ubicacion: undefined as number | undefined, activo: 'true' })
+  const [params] = useSearchParams()
+  const [f, setF] = useState({ q: '', tipo: '', categoria: undefined as number | undefined, activo: 'true', agotado: params.get('agotado') === 'true' || undefined })
   const listado = useListado<Producto>('/productos/', f)
-  const { tipos, nombre: nombreTipo } = useNombresTipo()
+  const { tipos } = useNombresTipo()
   const { nombre: nombreCategoria } = useNombresCategoria()
+  // Primero las sucursales, después los almacenes.
+  const ubicaciones = [...useLista<S<'Ubicacion'>>('/ubicaciones/?activo=true')].sort((a, b) => b.tipo.localeCompare(a.tipo))
+  const enUbicacion = (p: Producto, u: S<'Ubicacion'>) => p.stock_ubicaciones.find((s) => s.ubicacion === u.id)?.stock || <span className="agotado">Agotado</span>
   const [nuevo, setNuevo] = useState(false)
 
   return (
     <>
-      <Encabezado titulo="Productos" subtitulo={f.ubicacion ? 'El stock mostrado es el de la ubicación elegida.' : 'Stock disponible en todas las ubicaciones.'}>
+      <Encabezado titulo="Productos">
         {puede('editarCatalogo') && <button className="btn btn-primario" onClick={() => setNuevo(true)}>Nuevo producto</button>}
       </Encabezado>
       <div className="filtros">
@@ -44,24 +48,24 @@ export function Productos() {
           {tipos.map((t) => <option key={t.id} value={t.codigo}>{t.nombre}</option>)}
         </select>
         <Selector<S<'Categoria'>> ruta="/categorias/" valor={f.categoria} onCambio={(v) => setF({ ...f, categoria: v ?? undefined })} texto={(c) => nombreCategoria(c.id)} vacio="Todas las categorías" />
-        <Selector<S<'Ubicacion'>> ruta="/ubicaciones/" valor={f.ubicacion} onCambio={(v) => setF({ ...f, ubicacion: v ?? undefined })} texto={(u) => `Stock en ${u.nombre}`} vacio="Stock total" />
         <select value={f.activo} onChange={(e) => setF({ ...f, activo: e.target.value })}>
           <option value="true">Activos</option>
           <option value="false">Inactivos</option>
           <option value="">Todos</option>
         </select>
+        <label className="check"><input type="checkbox" checked={Boolean(f.agotado)} onChange={(e) => setF({ ...f, agotado: e.target.checked || undefined })} />Solo agotados en alguna sucursal</label>
       </div>
       <ErrorApi error={listado.error} />
       <Tabla filas={listado.data?.results} clave={(p) => p.id} cargando={listado.cargando} alClic={(p) => navegar(`/productos/${p.id}`)} columnas={[
-        { titulo: '', ancho: '56px', celda: (p) => <Miniatura producto={p} /> },
-        { titulo: 'SKU', celda: (p) => <span className="mono">{p.codigo_sku}</span> },
-        { titulo: 'Producto', celda: (p) => <>{p.nombre}{p.marca && <span className="tenue"> · {p.marca}</span>}</> },
-        { titulo: 'Rubro', celda: (p) => nombreTipo(p.tipo) },
-        { titulo: 'Categoría', celda: (p) => nombreCategoria(p.categoria) },
-        { titulo: 'Precio', celda: (p) => moneda(p.precio_unitario), num: true },
-        { titulo: 'Mayor', celda: (p) => moneda(p.precio_mayor), num: true },
-        ...(puede('verCostos') ? [{ titulo: 'Costo ref.', celda: (p: Producto) => moneda(p.precio_compra_referencia), num: true }] : []),
-        { titulo: 'Stock', celda: (p) => p.stock, num: true },
+        { titulo: 'Producto', celda: (p) => (
+          <span className="producto"><Miniatura producto={p} tam={44} /><span><strong>{p.nombre}</strong><span className="tenue">{[p.marca, p.codigo_sku].filter(Boolean).join(', ')}</span></span></span>
+        ) },
+        { titulo: 'Precio', celda: (p) => bs(p.precio_unitario), num: true },
+        { titulo: 'Segunda mano', celda: (p) => (p.precio_segunda_mano ? bs(p.precio_segunda_mano) : '—'), num: true },
+        ...(puede('precioMayor') ? [{ titulo: 'Por mayor', celda: (p: Producto) => (p.precio_mayor ? bs(p.precio_mayor) : '—'), num: true }] : []),
+        ...(puede('verCostos') ? [{ titulo: 'Costo', celda: (p: Producto) => (p.precio_compra_referencia ? <>{bs(p.precio_compra_referencia)}{p.precio_compra_usd && <div className="tenue">{usd(p.precio_compra_usd)}</div>}</> : '—'), num: true }] : []),
+        ...ubicaciones.map((u) => ({ titulo: u.nombre, celda: (p: Producto) => enUbicacion(p, u), num: true })),
+        { titulo: 'Total', celda: (p) => p.stock, num: true },
       ]} />
       <Paginador pagina={listado.pagina} total={listado.data?.count ?? 0} setPagina={listado.setPagina} />
       {nuevo && <FormProducto onCerrar={() => setNuevo(false)} onGuardado={(p) => navegar(`/productos/${p.id}`)} />}
@@ -71,11 +75,12 @@ export function Productos() {
 
 type FormDatos = {
   tipo: number | null; categoria: number | null; codigo_sku: string; nombre: string; marca: string; modelo: string; descripcion: string
-  precio_unitario: string; precio_mayor: string; plataformas: number[]; activo: boolean; contenido: string
+  precio_unitario: string; precio_mayor: string; precio_segunda_mano: string; plataformas: number[]; activo: boolean; contenido: string
   genero: string; jugadores_loc: string; trama: string; almacenamiento: string; cant_controles: string
 }
 
 function FormProducto({ producto, onCerrar, onGuardado }: { producto?: Producto; onCerrar: () => void; onGuardado: (p: Producto) => void }) {
+  const { puede } = useSesion()
   const { tipos } = useNombresTipo()
   const { categorias, nombre: nombreCategoria } = useNombresCategoria()
   const plataformas = useLista<S<'Plataforma'>>('/plataformas/')
@@ -83,7 +88,7 @@ function FormProducto({ producto, onCerrar, onGuardado }: { producto?: Producto;
   const [d, setD] = useState<FormDatos>({
     tipo: producto?.tipo ?? null, categoria: producto?.categoria ?? null, codigo_sku: producto?.codigo_sku ?? '', nombre: producto?.nombre ?? '',
     marca: producto?.marca ?? '', modelo: producto?.modelo ?? '', descripcion: producto?.descripcion ?? '',
-    precio_unitario: producto?.precio_unitario ?? '', precio_mayor: producto?.precio_mayor ?? '', plataformas: producto?.plataformas ?? [],
+    precio_unitario: producto?.precio_unitario ?? '', precio_mayor: producto?.precio_mayor ?? '', precio_segunda_mano: producto?.precio_segunda_mano ?? '', plataformas: producto?.plataformas ?? [],
     activo: producto?.activo ?? true, contenido: contenido?.items?.join(', ') ?? '',
     genero: producto?.videojuego?.genero ?? '', jugadores_loc: String(producto?.videojuego?.jugadores_loc ?? ''), trama: producto?.videojuego?.trama ?? '',
     almacenamiento: producto?.consola?.almacenamiento ?? '', cant_controles: String(producto?.consola?.cant_controles ?? ''),
@@ -96,7 +101,8 @@ function FormProducto({ producto, onCerrar, onGuardado }: { producto?: Producto;
     e.preventDefault()
     const cuerpo = {
       tipo: d.tipo, categoria: d.categoria, codigo_sku: d.codigo_sku, nombre: d.nombre, marca: d.marca, modelo: d.modelo, descripcion: d.descripcion,
-      precio_unitario: d.precio_unitario, precio_mayor: d.precio_mayor || null, plataformas: d.plataformas, activo: d.activo,
+      precio_unitario: d.precio_unitario, ...(puede('precioMayor') ? { precio_mayor: d.precio_mayor || null } : {}),
+      precio_segunda_mano: (admiteSegundaMano(codigoTipo) && d.precio_segunda_mano) || null, plataformas: d.plataformas, activo: d.activo,
       contenido: d.contenido.trim() ? { items: d.contenido.split(',').map((s) => s.trim()).filter(Boolean) } : null,
       // Los atributos del rubro se mandan siempre: null borra los de un rubro anterior.
       videojuego: codigoTipo === 'videojuego' ? { genero: d.genero, jugadores_loc: d.jugadores_loc ? Number(d.jugadores_loc) : null, trama: d.trama } : null,
@@ -129,7 +135,8 @@ function FormProducto({ producto, onCerrar, onGuardado }: { producto?: Producto;
         <Campo etiqueta="Marca"><input value={d.marca} onChange={(e) => set('marca', e.target.value)} /></Campo>
         <Campo etiqueta="Modelo"><input value={d.modelo} onChange={(e) => set('modelo', e.target.value)} /></Campo>
         <Campo etiqueta="Precio de venta"><input required type="number" min="0" step="0.01" value={d.precio_unitario} onChange={(e) => set('precio_unitario', e.target.value)} /></Campo>
-        <Campo etiqueta="Precio por mayor"><input type="number" min="0" step="0.01" value={d.precio_mayor} onChange={(e) => set('precio_mayor', e.target.value)} /></Campo>
+        {admiteSegundaMano(codigoTipo) && <Campo etiqueta="Precio de segunda mano" ayuda="Vacío = las usadas se venden al precio normal."><input type="number" min="0" step="0.01" value={d.precio_segunda_mano} onChange={(e) => set('precio_segunda_mano', e.target.value)} /></Campo>}
+        {puede('precioMayor') && <Campo etiqueta="Precio por mayor"><input type="number" min="0" step="0.01" value={d.precio_mayor} onChange={(e) => set('precio_mayor', e.target.value)} /></Campo>}
         <Campo etiqueta="Descripción" ancho="completo"><textarea value={d.descripcion} onChange={(e) => set('descripcion', e.target.value)} /></Campo>
         <Campo etiqueta="Contenido de la caja" ayuda="Separado por comas" ancho="completo"><input value={d.contenido} onChange={(e) => set('contenido', e.target.value)} placeholder="Consola, mando, cable HDMI" /></Campo>
         <Campo etiqueta="Plataformas compatibles" ancho="completo">
@@ -240,8 +247,9 @@ export function ProductoDetalle() {
           <div><dt>Categoría</dt><dd>{nombreCategoria(p.categoria) || '—'}</dd></div>
           <div><dt>Marca / modelo</dt><dd>{[p.marca, p.modelo].filter(Boolean).join(' · ') || '—'}</dd></div>
           <div><dt>Precio de venta</dt><dd>{moneda(p.precio_unitario)}</dd></div>
-          <div><dt>Precio por mayor</dt><dd>{moneda(p.precio_mayor)}</dd></div>
-          {puede('verCostos') && <div><dt>Último costo de compra</dt><dd>{moneda(p.precio_compra_referencia)}</dd></div>}
+          {admiteSegundaMano(p.rubro) && <div><dt>Precio de segunda mano</dt><dd>{moneda(p.precio_segunda_mano)}</dd></div>}
+          {puede('precioMayor') && <div><dt>Precio por mayor</dt><dd>{moneda(p.precio_mayor)}</dd></div>}
+          {puede('verCostos') && <div><dt>Último costo de compra</dt><dd>{p.precio_compra_usd && `${usd(p.precio_compra_usd)} = `}{moneda(p.precio_compra_referencia)}</dd></div>}
           <div><dt>Plataformas</dt><dd>{p.plataformas?.map((x) => plataformas.find((pl) => pl.id === x)?.nombre).join(', ') || '—'}</dd></div>
           {p.videojuego && <div><dt>Género · jugadores</dt><dd>{p.videojuego.genero || '—'} · {p.videojuego.jugadores_loc ?? '—'}</dd></div>}
           {p.consola && <div><dt>Almacenamiento · controles</dt><dd>{p.consola.almacenamiento || '—'} · {p.consola.cant_controles ?? '—'}</dd></div>}
@@ -266,7 +274,7 @@ export function ProductoDetalle() {
               <Tabla filas={historial.data.results} clave={(h) => h.id} columnas={[
                 { titulo: 'Fecha', celda: (h) => fecha(h.fecha) },
                 { titulo: 'Precio', celda: (h) => <>{h.precio_unitario_anterior && <span className="tenue">{moneda(h.precio_unitario_anterior)} → </span>}{moneda(h.precio_unitario)}</>, num: true },
-                { titulo: 'Mayor', celda: (h) => moneda(h.precio_mayor), num: true },
+                ...(puede('precioMayor') ? [{ titulo: 'Mayor', celda: (h: S<'HistorialPrecio'>) => moneda(h.precio_mayor), num: true }] : []),
                 { titulo: 'Por', celda: (h) => h.usuario_nombre },
               ]} />
             </section>

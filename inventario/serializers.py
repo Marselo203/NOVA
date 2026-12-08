@@ -1,6 +1,9 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.db import connection, transaction
 from rest_framework import serializers
 
+from catalogo.serializers import validar_segunda_mano
 from proveedores.models import ProductoProveedor
 
 from .models import CambioCompra, Compra, CompraDetalle, EstadoCompra, EstadoItem, Item, SecuenciaCodigo, Traspaso, Ubicacion
@@ -30,6 +33,11 @@ def generar_items(detalle, ubicacion, segunda_mano=False):
     )
 
 
+def fijar_costo(producto, detalle):
+    producto.precio_compra_referencia, producto.precio_compra_usd = detalle.precio_unitario_compra, detalle.precio_usd
+    producto.save(update_fields=['precio_compra_referencia', 'precio_compra_usd'])
+
+
 def registrar_linea(compra, linea, ubicacion, cambio=None):
     """Crea la línea de compra, genera sus unidades en `ubicacion` y deja su precio como referencia. Devuelve el subtotal."""
     segunda_mano = linea.pop('segunda_mano', False)
@@ -39,8 +47,7 @@ def registrar_linea(compra, linea, ubicacion, cambio=None):
         producto=detalle.producto, proveedor=compra.proveedor,
         defaults={'precio_compra_actual': detalle.precio_unitario_compra},
     )
-    detalle.producto.precio_compra_referencia = detalle.precio_unitario_compra
-    detalle.producto.save(update_fields=['precio_compra_referencia'])
+    fijar_costo(detalle.producto, detalle)
     return detalle.cantidad * detalle.precio_unitario_compra
 
 
@@ -63,6 +70,11 @@ class ItemSerializer(serializers.ModelSerializer):
         # La ubicación solo cambia con traspasos.
         read_only_fields = ['producto', 'ubicacion', 'codigo_unico', 'compra_detalle', 'cambio_compra', 'fecha_entrada', 'fecha_venta']
 
+    def validate(self, data):
+        if data.get('segunda_mano'):
+            validar_segunda_mano(self.instance.producto.tipo)
+        return data
+
     def validate_estado(self, estado):
         # "vendido" y "devuelto_proveedor" solo entran y salen por ventas y cambios.
         if estado not in self.ESTADOS_EDITABLES or (self.instance and self.instance.estado not in self.ESTADOS_EDITABLES):
@@ -78,6 +90,20 @@ class CompraDetalleSerializer(serializers.ModelSerializer):
     class Meta:
         model = CompraDetalle
         exclude = ['compra']
+        extra_kwargs = {'precio_unitario_compra': {'required': False}}
+
+    def validate(self, data):
+        if data['segunda_mano']:
+            validar_segunda_mano(data['producto'].tipo)
+        if data.get('precio_usd') is not None:
+            if data.get('tipo_cambio') is None:
+                raise serializers.ValidationError({'tipo_cambio': 'Indica el valor del dólar.'})
+            data['precio_unitario_compra'] = (data['precio_usd'] * data['tipo_cambio']).quantize(Decimal('0.01'), ROUND_HALF_UP)
+        else:
+            data['tipo_cambio'] = None
+            if 'precio_unitario_compra' not in data:
+                raise serializers.ValidationError({'precio_unitario_compra': 'Indica el costo en Bs o en dólares.'})
+        return data
 
 
 class CambioCompraSerializer(serializers.ModelSerializer):
@@ -149,7 +175,7 @@ class CompraSerializer(serializers.ModelSerializer):
     class Meta:
         model = Compra
         fields = '__all__'
-        read_only_fields = ['total', 'estado']
+        read_only_fields = ['total', 'estado', 'numero_factura']
 
     def validate_ubicacion(self, ubicacion):
         return validar_activa(ubicacion)
@@ -164,7 +190,8 @@ class CompraSerializer(serializers.ModelSerializer):
         detalles = data.pop('detalles')
         compra = Compra.objects.create(total=0, **data)
         compra.total = sum(registrar_linea(compra, linea, compra.ubicacion) for linea in detalles)
-        compra.save(update_fields=['total'])
+        compra.numero_factura = f'FC-{compra.pk:06d}'  # sale del id: no se repite
+        compra.save(update_fields=['total', 'numero_factura'])
         return compra
 
 

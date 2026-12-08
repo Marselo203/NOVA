@@ -1,4 +1,7 @@
+from decimal import Decimal
+
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -29,6 +32,7 @@ class Ubicacion(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
     tipo = models.CharField(max_length=20, choices=TipoUbicacion)
     direccion = models.CharField(max_length=255, blank=True)
+    horario = models.CharField(max_length=255, blank=True, help_text='Se muestra en la tienda pública.')
     activo = models.BooleanField(default=True)
 
     class Meta:
@@ -60,7 +64,10 @@ class CompraDetalle(models.Model):
     compra = models.ForeignKey(Compra, on_delete=models.CASCADE, related_name='detalles')
     producto = models.ForeignKey('catalogo.Producto', on_delete=models.PROTECT)
     cantidad = models.PositiveIntegerField()
-    precio_unitario_compra = models.DecimalField(max_digits=10, decimal_places=2)
+    precio_unitario_compra = models.DecimalField(max_digits=10, decimal_places=2, help_text='Siempre en Bs. Si hay `precio_usd`, lo calcula el servidor.')
+    # Solo si se compró en dólares: el precio pactado y los Bs por dólar de ese día.
+    precio_usd = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    tipo_cambio = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.01'))])
     cambio = models.ForeignKey('CambioCompra', null=True, blank=True, on_delete=models.PROTECT, related_name='recibidos')
 
     class Meta:
@@ -68,6 +75,7 @@ class CompraDetalle(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(cantidad__gt=0), name='compra_detalle_cantidad_gt_0'),
             models.CheckConstraint(condition=Q(precio_unitario_compra__gte=0), name='compra_detalle_precio_gte_0'),
+            models.CheckConstraint(condition=Q(precio_usd__isnull=True, tipo_cambio__isnull=True) | Q(precio_usd__gte=0, tipo_cambio__gt=0), name='compra_detalle_usd_con_cambio'),
         ]
 
 

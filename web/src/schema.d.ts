@@ -370,10 +370,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación. */
+        /**
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
+         */
         get: operations["productos_list"];
         put?: never;
-        /** @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación. */
+        /**
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
+         */
         post: operations["productos_create"];
         delete?: never;
         options?: never;
@@ -388,16 +394,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación. */
+        /**
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
+         */
         get: operations["productos_retrieve"];
-        /** @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación. */
+        /**
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
+         */
         put: operations["productos_update"];
         post?: never;
-        /** @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación. */
+        /**
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
+         */
         delete: operations["productos_destroy"];
         options?: never;
         head?: never;
-        /** @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación. */
+        /**
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
+         */
         patch: operations["productos_partial_update"];
         trace?: never;
     };
@@ -505,6 +523,39 @@ export interface paths {
         head?: never;
         /** @description `filtros = {'param': 'lookup'}` aplica ?param=valor como .filter(lookup=valor). */
         patch: operations["proveedores_partial_update"];
+        trace?: never;
+    };
+    "/api/tienda/productos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Catálogo público: productos activos, del más nuevo al más antiguo. */
+        get: operations["tienda_productos_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tienda/sucursales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tienda_sucursales_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/tipos/": {
@@ -800,7 +851,7 @@ export interface components {
             readonly proveedor_nombre: string;
             /** Format: date-time */
             fecha_compra?: string;
-            numero_factura?: string;
+            readonly numero_factura: string;
             /** Format: decimal */
             readonly total: string;
             readonly estado: components["schemas"]["CompraEstadoEnum"];
@@ -815,8 +866,15 @@ export interface components {
             readonly producto_nombre: string;
             readonly items: string[];
             cantidad: number;
+            /**
+             * Format: decimal
+             * @description Siempre en Bs. Si hay `precio_usd`, lo calcula el servidor.
+             */
+            precio_unitario_compra?: string;
             /** Format: decimal */
-            precio_unitario_compra: string;
+            precio_usd?: string | null;
+            /** Format: decimal */
+            tipo_cambio?: string | null;
             producto: number;
             cambio?: number | null;
         };
@@ -824,8 +882,15 @@ export interface components {
             /** @default false */
             segunda_mano: boolean;
             cantidad: number;
+            /**
+             * Format: decimal
+             * @description Siempre en Bs. Si hay `precio_usd`, lo calcula el servidor.
+             */
+            precio_unitario_compra?: string;
             /** Format: decimal */
-            precio_unitario_compra: string;
+            precio_usd?: string | null;
+            /** Format: decimal */
+            tipo_cambio?: string | null;
             producto: number;
             cambio?: number | null;
         };
@@ -840,7 +905,6 @@ export interface components {
             detalles: components["schemas"]["CompraDetalleRequest"][];
             /** Format: date-time */
             fecha_compra?: string;
-            numero_factura?: string;
             proveedor: number;
             /** @description Destino de las piezas compradas. */
             ubicacion: number;
@@ -891,7 +955,13 @@ export interface components {
             top_productos: components["schemas"]["_Producto"][];
             stock_por_ubicacion: components["schemas"]["_Stock"][];
             stock_bajo: components["schemas"]["_StockBajo"][];
+            reponer: components["schemas"]["_Reponer"][];
         };
+        Disponibilidad: {
+            sucursal: number;
+            segunda_mano: boolean;
+        };
+        /** @description Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual). */
         HistorialPrecio: {
             readonly id: number;
             readonly producto_nombre: string;
@@ -1099,6 +1169,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ProductoProveedor"][];
         };
+        PaginatedProductoTiendaList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ProductoTienda"][];
+        };
         PaginatedProveedorList: {
             /** @example 123 */
             count: number;
@@ -1128,6 +1213,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["StockUbicacion"][];
+        };
+        PaginatedSucursalTiendaList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SucursalTienda"][];
         };
         PaginatedTipoProductoList: {
             /** @example 123 */
@@ -1232,6 +1332,7 @@ export interface components {
             producto?: number;
             proveedor?: number;
         };
+        /** @description Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual). */
         PatchedProductoRequest: {
             videojuego?: components["schemas"]["VideojuegoExtRequest"] | null;
             consola?: components["schemas"]["ConsolaExtRequest"] | null;
@@ -1245,6 +1346,11 @@ export interface components {
             precio_unitario?: string;
             /** Format: decimal */
             precio_mayor?: string | null;
+            /**
+             * Format: decimal
+             * @description Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal.
+             */
+            precio_segunda_mano?: string | null;
             /** Format: decimal */
             precio_compra_referencia?: string | null;
             activo?: boolean;
@@ -1257,6 +1363,11 @@ export interface components {
             /** Format: date */
             fecha_contacto?: string | null;
             activo?: boolean;
+            /**
+             * Format: decimal
+             * @description Bs por dólar con este proveedor. Es el valor inicial de sus próximas compras.
+             */
+            tipo_cambio?: string | null;
         };
         PatchedTipoProductoRequest: {
             codigo?: string;
@@ -1267,6 +1378,8 @@ export interface components {
             nombre?: string;
             tipo?: components["schemas"]["UbicacionTipoEnum"];
             direccion?: string;
+            /** @description Se muestra en la tienda pública. */
+            horario?: string;
             activo?: boolean;
         };
         PatchedUsuarioRequest: {
@@ -1296,11 +1409,15 @@ export interface components {
         PlataformaRequest: {
             nombre: string;
         };
+        /** @description Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual). */
         Producto: {
             readonly id: number;
             videojuego?: components["schemas"]["VideojuegoExt"] | null;
             consola?: components["schemas"]["ConsolaExt"] | null;
+            readonly rubro: string;
             readonly stock: number;
+            /** @description Piezas disponibles por ubicación; las que no aparecen están en cero. */
+            readonly stock_ubicaciones: components["schemas"]["StockEnUbicacion"][];
             readonly fotos: components["schemas"]["ProductoFoto"][];
             codigo_sku: string;
             nombre: string;
@@ -1312,8 +1429,18 @@ export interface components {
             precio_unitario: string;
             /** Format: decimal */
             precio_mayor?: string | null;
+            /**
+             * Format: decimal
+             * @description Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal.
+             */
+            precio_segunda_mano?: string | null;
             /** Format: decimal */
             precio_compra_referencia?: string | null;
+            /**
+             * Format: decimal
+             * @description Último costo en dólares; vacío si la última compra fue en Bs.
+             */
+            readonly precio_compra_usd: string | null;
             activo?: boolean;
             /** Format: date-time */
             readonly created_at: string;
@@ -1352,6 +1479,7 @@ export interface components {
             producto: number;
             proveedor: number;
         };
+        /** @description Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual). */
         ProductoRequest: {
             videojuego?: components["schemas"]["VideojuegoExtRequest"] | null;
             consola?: components["schemas"]["ConsolaExtRequest"] | null;
@@ -1365,12 +1493,41 @@ export interface components {
             precio_unitario: string;
             /** Format: decimal */
             precio_mayor?: string | null;
+            /**
+             * Format: decimal
+             * @description Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal.
+             */
+            precio_segunda_mano?: string | null;
             /** Format: decimal */
             precio_compra_referencia?: string | null;
             activo?: boolean;
             tipo: number;
             categoria?: number | null;
             plataformas?: number[];
+        };
+        ProductoTienda: {
+            readonly id: number;
+            readonly codigo_sku: string;
+            readonly nombre: string;
+            readonly marca: string;
+            readonly modelo: string;
+            readonly descripcion: string;
+            /** Format: decimal */
+            readonly precio_unitario: string;
+            /**
+             * Format: decimal
+             * @description Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal.
+             */
+            readonly precio_segunda_mano: string | null;
+            rubro: string;
+            rubro_nombre: string;
+            readonly plataformas: string[];
+            readonly videojuego: components["schemas"]["VideojuegoExt"] | null;
+            readonly consola: components["schemas"]["ConsolaExt"] | null;
+            readonly fotos: components["schemas"]["ProductoFoto"][];
+            readonly incluye: string[];
+            /** @description Dónde hay al menos una pieza; no revela cantidades. */
+            disponibilidad: components["schemas"]["Disponibilidad"][];
         };
         Proveedor: {
             readonly id: number;
@@ -1379,6 +1536,11 @@ export interface components {
             /** Format: date */
             fecha_contacto?: string | null;
             activo?: boolean;
+            /**
+             * Format: decimal
+             * @description Bs por dólar con este proveedor. Es el valor inicial de sus próximas compras.
+             */
+            tipo_cambio?: string | null;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -1387,6 +1549,11 @@ export interface components {
             /** Format: date */
             fecha_contacto?: string | null;
             activo?: boolean;
+            /**
+             * Format: decimal
+             * @description Bs por dólar con este proveedor. Es el valor inicial de sus próximas compras.
+             */
+            tipo_cambio?: string | null;
         };
         /**
          * @description * `admin` - admin
@@ -1395,11 +1562,26 @@ export interface components {
          * @enum {string}
          */
         RolesEnum: "admin" | "jefe_ventas" | "vendedor";
+        StockEnUbicacion: {
+            ubicacion: number;
+            stock: number;
+        };
+        StockEnUbicacionRequest: {
+            ubicacion: number;
+            stock: number;
+        };
         StockUbicacion: {
             ubicacion: number;
             ubicacion__nombre: string;
             ubicacion__tipo: string;
             stock: number;
+        };
+        SucursalTienda: {
+            readonly id: number;
+            nombre: string;
+            direccion?: string;
+            /** @description Se muestra en la tienda pública. */
+            horario?: string;
         };
         TipoProducto: {
             readonly id: number;
@@ -1454,12 +1636,16 @@ export interface components {
             nombre: string;
             tipo: components["schemas"]["UbicacionTipoEnum"];
             direccion?: string;
+            /** @description Se muestra en la tienda pública. */
+            horario?: string;
             activo?: boolean;
         };
         UbicacionRequest: {
             nombre: string;
             tipo: components["schemas"]["UbicacionTipoEnum"];
             direccion?: string;
+            /** @description Se muestra en la tienda pública. */
+            horario?: string;
             activo?: boolean;
         };
         /**
@@ -1610,6 +1796,13 @@ export interface components {
             unidades: number;
             /** Format: decimal */
             total: string;
+        };
+        _Reponer: {
+            id: number;
+            nombre: string;
+            agotado_en: string[];
+            /** @description Piezas disponibles en almacenes. */
+            almacen: number;
         };
         _Stock: {
             nombre: string;
@@ -2579,8 +2772,10 @@ export interface operations {
         parameters: {
             query?: {
                 activo?: string;
+                agotado?: string;
                 categoria?: string;
                 marca?: string;
+                orden?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description Número de resultados a devolver por página. */
@@ -2804,8 +2999,10 @@ export interface operations {
         parameters: {
             query?: {
                 activo?: string;
+                agotado?: string;
                 categoria?: string;
                 marca?: string;
+                orden?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description Número de resultados a devolver por página. */
@@ -2974,6 +3171,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Proveedor"];
+                };
+            };
+        };
+    };
+    tienda_productos_list: {
+        parameters: {
+            query?: {
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProductoTiendaList"];
+                };
+            };
+        };
+    };
+    tienda_sucursales_list: {
+        parameters: {
+            query?: {
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSucursalTiendaList"];
                 };
             };
         };

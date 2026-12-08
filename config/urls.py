@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from catalogo.tienda import ProductoTiendaViewSet, SucursalTiendaViewSet
 from catalogo.views import CategoriaViewSet, HistorialPrecioViewSet, PlataformaViewSet, ProductoViewSet, TipoProductoViewSet
 from config.dashboard import DashboardViewSet
 from config.permisos import roles
@@ -45,6 +46,8 @@ router.register('compras', CompraViewSet)
 router.register('ventas', VentaViewSet)
 router.register('usuarios', UsuarioViewSet)
 router.register('dashboard', DashboardViewSet, basename='dashboard')
+router.register('tienda/productos', ProductoTiendaViewSet, basename='tienda-productos')
+router.register('tienda/sucursales', SucursalTiendaViewSet, basename='tienda-sucursales')
 
 urlpatterns = [
     path('admin/', admin.site.urls),

@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -6,6 +9,7 @@ class Proveedor(models.Model):
     nombre = models.CharField(max_length=255)
     fecha_contacto = models.DateField(null=True, blank=True)
     activo = models.BooleanField(default=True)
+    tipo_cambio = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.01'))], help_text='Bs por dólar con este proveedor. Es el valor inicial de sus próximas compras.')
     productos = models.ManyToManyField('catalogo.Producto', through='ProductoProveedor', related_name='proveedores')
     created_at = models.DateTimeField(auto_now_add=True)
 

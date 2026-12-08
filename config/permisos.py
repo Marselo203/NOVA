@@ -13,6 +13,10 @@ def roles(user):
     return nombres | {ADMIN} if user.is_superuser else nombres
 
 
+def es_admin(user):
+    return ADMIN in roles(user)
+
+
 def es_jefe(user):
     """Jefe de ventas o admin: fijan precios y ven costos de compra."""
     return bool(roles(user) & {ADMIN, JEFE})
