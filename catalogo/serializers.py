@@ -43,34 +43,52 @@ class ConsolaExtSerializer(serializers.ModelSerializer):
 
 
 LADO_FOTO = 1000  # px; las fotos quedan de LADO_FOTO x LADO_FOTO como máximo
+LADO_MINIATURA = 480  # px; para listas y tarjetas: pesa ~5 veces menos
 MAX_MB_FOTO = 10
 
 
 def cuadrar(archivo):
-    """Recorta al centro en 1:1, reduce a LADO_FOTO y guarda como WebP. Respeta la orientación EXIF del celular."""
-    img = ImageOps.exif_transpose(Image.open(archivo))
-    img = ImageOps.fit(img.convert('RGB'), (min(min(img.size), LADO_FOTO),) * 2, method=Image.Resampling.LANCZOS)
+    """Recorta al centro en 1:1 y reduce a LADO_FOTO. Respeta la orientación EXIF del celular."""
+    img = Image.open(archivo)
+    img.draft('RGB', (LADO_FOTO, LADO_FOTO))  # un JPEG grande se decodifica ya reducido: mucha menos CPU y memoria
+    img = ImageOps.exif_transpose(img)
+    return ImageOps.fit(img.convert('RGB'), (min(min(img.size), LADO_FOTO),) * 2, method=Image.Resampling.LANCZOS)
+
+
+def webp(img, nombre, lado=None):
     salida = BytesIO()
+    if lado and img.width > lado:
+        img = img.resize((lado, lado), Image.Resampling.LANCZOS)
     img.save(salida, 'WEBP', quality=85)
-    return ContentFile(salida.getvalue(), name=f'{uuid.uuid4().hex}.webp')
+    return ContentFile(salida.getvalue(), name=f'{nombre}.webp')
 
 
 class ProductoFotoSerializer(serializers.ModelSerializer):
     imagen = serializers.ImageField(write_only=True, help_text=f'Cualquier proporción: se recorta al centro en 1:1 ({LADO_FOTO}px, WebP). Máx. {MAX_MB_FOTO} MB.')
     url = serializers.SerializerMethodField()
+    url_miniatura = serializers.SerializerMethodField()
 
     class Meta:
         model = ProductoFoto
-        fields = ['id', 'orden', 'url', 'imagen']
+        fields = ['id', 'orden', 'url', 'url_miniatura', 'imagen']
         read_only_fields = ['orden']
 
     def get_url(self, foto) -> str:
         return foto.imagen.url  # relativa (/media/...): el cliente le antepone la URL de la API
 
+    def get_url_miniatura(self, foto) -> str:
+        """La misma foto a 480 px, para listas y tarjetas."""
+        return (foto.miniatura or foto.imagen).url
+
     def validate_imagen(self, archivo):
         if archivo.size > MAX_MB_FOTO * 1024 * 1024:
             raise serializers.ValidationError(f'La foto pesa más de {MAX_MB_FOTO} MB.')
         return cuadrar(archivo)
+
+    def create(self, datos):
+        img, nombre = datos['imagen'], uuid.uuid4().hex
+        datos.update(imagen=webp(img, nombre), miniatura=webp(img, f'{nombre}-chica', LADO_MINIATURA))
+        return super().create(datos)
 
 
 def validar_segunda_mano(tipo):

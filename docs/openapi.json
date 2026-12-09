@@ -5656,12 +5656,18 @@
      "url": {
       "type": "string",
       "readOnly": true
+     },
+     "url_miniatura": {
+      "type": "string",
+      "description": "La misma foto a 480 px, para listas y tarjetas.",
+      "readOnly": true
      }
     },
     "required": [
      "id",
      "orden",
-     "url"
+     "url",
+     "url_miniatura"
     ]
    },
    "ProductoFotoRequest": {

@@ -89,7 +89,8 @@ export async function citric(ruta, { method = 'GET', body } = {}, reintento = tr
 - **Paginación:** 50 por página; `?page=2` y `?page_size=` hasta 1000. La respuesta es `{"count", "next", "previous", "results"}`. Para traer todo, sigue `next` hasta que sea `null`.
 - **Booleanos en la URL:** `true` o `false`.
 - **Editar:** usa `PATCH` y envía solo lo que cambia.
-- **Fotos:** `url` es relativa (`/media/…`). Antepón el dominio de la API, sin `/api`.
+- **Fotos:** `url` es relativa (`/media/…`). Antepón el dominio de la API, sin `/api`. Cada archivo tiene nombre único y no cambia nunca: se puede guardar en caché para siempre (la API lo indica con `Cache-Control: immutable`).
+- **Compresión:** envía `Accept-Encoding: gzip` (los navegadores y casi todas las librerías lo hacen solos); el JSON llega unas 4 veces más liviano.
 
 ### Errores
 
@@ -134,6 +135,8 @@ Si tu rol no puede ver un campo, **no viene en la respuesta**. No asumas que sie
 
 Productos activos, del más nuevo al más antiguo. No tiene filtros: trae todo y filtra en tu lado.
 
+La respuesta se guarda 1 minuto en el servidor y en el navegador (`Cache-Control: max-age=60`): un cambio de precio o stock puede tardar hasta un minuto en verse aquí.
+
 ```json
 {
   "count": 10, "next": null, "previous": null,
@@ -159,7 +162,7 @@ Productos activos, del más nuevo al más antiguo. No tiene filtros: trae todo y
 ```
 
 - `disponibilidad` dice **dónde hay al menos una pieza**, no cuántas. Vacía = agotado.
-- `fotos` trae hasta 3: `{"id", "orden", "url"}`. La de `orden` 0 es la principal.
+- `fotos` trae hasta 3: `{"id", "orden", "url", "url_miniatura"}`. La de `orden` 0 es la principal. Usa `url_miniatura` (480 px, ~30 KB) en listas y tarjetas, y `url` (1000 px) solo en la vista ampliada.
 - Si hay una pieza usada y `precio_segunda_mano` es `null`, muestra «Precio a confirmar».
 
 ### `GET /tienda/sucursales/`
@@ -278,7 +281,7 @@ POST /api/productos/
 - Los ids salen de `/tipos/`, `/categorias/` y `/plataformas/`.
 - Nace sin stock: hay que registrar una compra.
 - La respuesta al crear no incluye `stock` ni `stock_ubicaciones`; aparecen al consultarlo.
-- Foto: `POST /api/productos/{id}/fotos/` con el campo `imagen` en `multipart/form-data`. Máximo 3 por producto y 10 MB cada una; se recortan al centro en cuadrado.
+- Foto: `POST /api/productos/{id}/fotos/` con el campo `imagen` en `multipart/form-data`. Máximo 3 por producto y 10 MB cada una; se recortan al centro en cuadrado. Para ahorrar datos, redúcela a 1000 px antes de enviarla, como hace el panel.
 - Para retirarlo, `PATCH` con `{"activo": false}`. Solo se puede borrar si no tiene historial.
 
 ## 7. Referencia de rutas
@@ -321,7 +324,7 @@ V = `vendedor`, J = `jefe_ventas`, A = `admin`. El admin puede todo.
 - **Si una escritura se corta sin respuesta, no la repitas a ciegas:**
   - Venta: repetirla no duplica, porque la pieza ya figura vendida y devuelve `400`. Confirma en `/ventas/`.
   - Compra: repetirla **sí duplica** el stock. Revisa antes `/compras/?proveedor=…&desde=…`.
-- **No hay límite de peticiones**, pero el servidor es pequeño: guarda el catálogo en caché y evita consultas en paralelo masivas.
+- **No hay límite de peticiones**, pero el servidor es pequeño y se paga por consumo: guarda el catálogo en caché, no lo consultes más de una vez por minuto y evita consultas en paralelo masivas.
 
 ## 9. Lista para salir a producción
 

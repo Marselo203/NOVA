@@ -30,6 +30,13 @@ def yo(request):
     return Response({'id': request.user.id, 'username': request.user.username, 'roles': sorted(roles(request.user))})
 
 
+def media(request, path):
+    respuesta = serve(request, path, document_root=settings.MEDIA_ROOT)
+    # Cada foto tiene un nombre único y nunca se reescribe: el navegador la guarda un año y no vuelve a pedirla.
+    respuesta['Cache-Control'] = 'public, max-age=31536000, immutable'
+    return respuesta
+
+
 router = DefaultRouter()
 router.register('tipos', TipoProductoViewSet)
 router.register('categorias', CategoriaViewSet)
@@ -59,5 +66,5 @@ urlpatterns = [
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema')),
     path('api/', include(router.urls)),
     # ponytail: Django sirve las fotos desde el volumen; pasar a S3/CDN si el tráfico de imágenes crece.
-    re_path(r'^media/(?P<path>.*)$', lambda request, path: serve(request, path, document_root=settings.MEDIA_ROOT)),
+    re_path(r'^media/(?P<path>.*)$', media),
 ]

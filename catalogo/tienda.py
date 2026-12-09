@@ -1,5 +1,7 @@
 """Tienda pública: solo lectura y sin login. Los campos se listan uno por uno: nada nuevo del modelo se publica solo."""
 from django.db.models import Prefetch
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import cache_page
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.permissions import AllowAny
 
@@ -45,6 +47,9 @@ class ProductoTiendaSerializer(serializers.ModelSerializer):
         return [str(i) for i in items] if isinstance(items, list) else []
 
 
+# Cada visita a la tienda pide el catálogo completo: se arma una vez por minuto, no en cada visita.
+# El navegador también lo guarda ese minuto. Un cambio de precio o stock tarda hasta 1 minuto en verse.
+@method_decorator(cache_page(60), name='list')
 class Publica(mixins.ListModelMixin, viewsets.GenericViewSet):
     authentication_classes = []  # un token vencido del panel no debe dar 401 en la tienda
     permission_classes = [AllowAny]

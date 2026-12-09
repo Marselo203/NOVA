@@ -121,6 +121,7 @@ class ProductoFoto(models.Model):
     """Hasta 3 fotos cuadradas por producto. `orden` 0 es la principal."""
     producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name='fotos')
     imagen = models.ImageField(upload_to='productos/')
+    miniatura = models.ImageField(upload_to='productos/', blank=True)
     orden = models.PositiveSmallIntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -138,6 +139,7 @@ class ProductoFoto(models.Model):
 def _borrar_archivo(sender, instance, **kwargs):
     """Al borrar la foto (también en cascada con el producto) se borra el archivo."""
     instance.imagen.delete(save=False)
+    instance.miniatura.delete(save=False)
 
 
 CAMPOS_PRECIO = ('precio_unitario', 'precio_mayor')

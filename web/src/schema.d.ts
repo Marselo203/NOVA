@@ -371,13 +371,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.
          *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
          */
         get: operations["productos_list"];
         put?: never;
         /**
-         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.
          *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
          */
         post: operations["productos_create"];
@@ -395,25 +395,25 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.
          *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
          */
         get: operations["productos_retrieve"];
         /**
-         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.
          *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
          */
         put: operations["productos_update"];
         post?: never;
         /**
-         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.
          *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
          */
         delete: operations["productos_destroy"];
         options?: never;
         head?: never;
         /**
-         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre. ?ubicacion= hace que `stock` sea el de esa ubicación.
+         * @description ?q= busca por texto completo y por coincidencia parcial de SKU o nombre, y por código de barras exacto. ?ubicacion= hace que `stock` sea el de esa ubicación.
          *     ?agotado=true deja los que faltan en alguna sucursal activa. ?orden=disponibles pone primero los que tienen stock.
          */
         patch: operations["productos_partial_update"];
@@ -1333,6 +1333,8 @@ export interface components {
         };
         /** @description Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual). */
         PatchedProductoRequest: {
+            /** @description El que trae la caja de fábrica (EAN o UPC). null = sin código. */
+            codigo_barras?: string | null;
             videojuego?: components["schemas"]["VideojuegoExtRequest"] | null;
             consola?: components["schemas"]["ConsolaExtRequest"] | null;
             codigo_sku?: string;
@@ -1411,6 +1413,8 @@ export interface components {
         /** @description Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual). */
         Producto: {
             readonly id: number;
+            /** @description El que trae la caja de fábrica (EAN o UPC). null = sin código. */
+            codigo_barras?: string | null;
             videojuego?: components["schemas"]["VideojuegoExt"] | null;
             consola?: components["schemas"]["ConsolaExt"] | null;
             readonly rubro: string;
@@ -1453,6 +1457,8 @@ export interface components {
             readonly id: number;
             readonly orden: number;
             readonly url: string;
+            /** @description La misma foto a 480 px, para listas y tarjetas. */
+            readonly url_miniatura: string;
         };
         ProductoFotoRequest: {
             /**
@@ -1480,6 +1486,8 @@ export interface components {
         };
         /** @description Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual). */
         ProductoRequest: {
+            /** @description El que trae la caja de fábrica (EAN o UPC). null = sin código. */
+            codigo_barras?: string | null;
             videojuego?: components["schemas"]["VideojuegoExtRequest"] | null;
             consola?: components["schemas"]["ConsolaExtRequest"] | null;
             codigo_sku: string;

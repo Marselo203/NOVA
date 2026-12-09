@@ -38,7 +38,7 @@ const useTienda = () => useContext(Contexto)!
 function Tarjeta({ p }: { p: Producto }) {
   return (
     <Link to={`/producto/${p.id}`} className="t-tarjeta">
-      <span className="t-foto">{p.fotos[0] ? <img src={media(p.fotos[0].url)} alt="" loading="lazy" /> : <Dibujo rubro={p.rubro} />}</span>
+      <span className="t-foto">{p.fotos[0] ? <img src={media(p.fotos[0].url_miniatura)} alt="" loading="lazy" /> : <Dibujo rubro={p.rubro} />}</span>
       <span className="t-tenue">{p.plataformas.join(' y ') || p.rubro_nombre}</span>
       <strong>{p.nombre}</strong>
       <span className="t-precio">{bs(precioListado(p))}</span>
@@ -238,7 +238,7 @@ function Ficha({ p }: { p: Producto }) {
             <div className="t-foto">{p.fotos[foto] ? <img src={media(p.fotos[foto].url)} alt={p.nombre} /> : <Dibujo rubro={p.rubro} />}</div>
             {p.fotos.length > 1 && (
               <div className="t-miniaturas">
-                {p.fotos.map((f, i) => <button type="button" key={f.id} aria-label={`Ver foto ${i + 1}`} aria-pressed={i === foto} onClick={() => setFoto(i)}><img src={media(f.url)} alt="" /></button>)}
+                {p.fotos.map((f, i) => <button type="button" key={f.id} aria-label={`Ver foto ${i + 1}`} aria-pressed={i === foto} onClick={() => setFoto(i)}><img src={media(f.url_miniatura)} alt="" /></button>)}
               </div>
             )}
           </div>

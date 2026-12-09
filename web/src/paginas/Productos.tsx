@@ -176,15 +176,33 @@ function FormProducto({ producto, onCerrar, onGuardado }: { producto?: Producto;
 
 const MAX_FOTOS = 3
 
+/** Recorta y reduce la foto en el navegador: del celular sube ~200 KB en vez de varios MB. El servidor igual la valida y la procesa. */
+async function reducir(archivo: File, lado = 1000): Promise<Blob> {
+  try {
+    const img = await createImageBitmap(archivo)  // respeta la orientación EXIF
+    const corte = Math.min(img.width, img.height)
+    const final = Math.min(corte, lado)
+    const lienzo = document.createElement('canvas')
+    lienzo.width = lienzo.height = final
+    lienzo.getContext('2d')!.drawImage(img, (img.width - corte) / 2, (img.height - corte) / 2, corte, corte, 0, 0, final, final)
+    return await new Promise<Blob>((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal()), 'image/jpeg', 0.9))
+  } catch {
+    return archivo  // formato que el navegador no abre (p. ej. HEIC): el servidor decide
+  }
+}
+
 /** Hasta 3 fotos; el servidor las recorta en 1:1. La primera es la principal. */
 function FotosProducto({ producto, editable, onCambio }: { producto: Producto; editable: boolean; onCambio: () => void }) {
   const accion = useAccion()
   const fotos = producto.fotos ?? []
   const subir = (archivo: File | undefined) => {
     if (!archivo) return
-    const datos = new FormData()
-    datos.append('imagen', archivo)
-    accion.ejecutar(async () => (await api(`/productos/${producto.id}/fotos/`, { body: datos }), onCambio()))
+    accion.ejecutar(async () => {
+      const datos = new FormData()
+      datos.append('imagen', await reducir(archivo), 'foto.jpg')
+      await api(`/productos/${producto.id}/fotos/`, { body: datos })
+      onCambio()
+    })
   }
   const borrar = (id: number) => accion.ejecutar(async () => (await api(`/productos/${producto.id}/fotos/${id}/`, { method: 'DELETE' }), onCambio()))
   const principal = (id: number) => accion.ejecutar(async () => (await api(`/productos/${producto.id}/fotos/${id}/principal/`, { method: 'POST' }), onCambio()))
@@ -199,7 +217,7 @@ function FotosProducto({ producto, editable, onCambio }: { producto: Producto; e
       <div className="fotos">
         {fotos.map((f) => (
           <figure key={f.id} className="foto">
-            <img src={media(f.url)} alt={`${producto.nombre}, foto ${f.orden + 1}`} />
+            <img src={media(f.url_miniatura)} alt={`${producto.nombre}, foto ${f.orden + 1}`} />
             {f.orden === 0 && <span className="insignia insignia-info foto-insignia">principal</span>}
             {editable && (
               <figcaption className="foto-acciones">

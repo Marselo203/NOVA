@@ -273,6 +273,6 @@ export function Confirmar({ texto, onSi, children, clase = 'btn' }: { texto: str
 export function Miniatura({ producto, tam = 40 }: { producto: Pick<S<'Producto'>, 'rubro' | 'fotos'>; tam?: number }) {
   const foto = producto.fotos?.[0]
   return foto
-    ? <img className="miniatura" src={media(foto.url)} alt="" width={tam} height={tam} loading="lazy" />
+    ? <img className="miniatura" src={media(foto.url_miniatura)} alt="" width={tam} height={tam} loading="lazy" />
     : <span className="miniatura" style={{ width: tam, height: tam }}><Dibujo rubro={producto.rubro} /></span>
 }

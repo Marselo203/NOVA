@@ -3,6 +3,7 @@ import tempfile
 from io import BytesIO
 
 from django.contrib.auth.models import Group, User
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from PIL import Image
@@ -11,6 +12,7 @@ from rest_framework.test import APIClient, APITestCase
 
 class Base(APITestCase):
     def setUp(self):
+        cache.clear()  # la tienda pública se guarda en caché entre pruebas
         self.admin = User.objects.create_user('caja', is_superuser=True)
         self.client.force_authenticate(self.admin)
         self.suc = self.client.post('/api/ubicaciones/', {'nombre': 'Centro', 'tipo': 'sucursal'}).data['id']
@@ -490,6 +492,7 @@ class TiendaPublicaTest(Base):
                 {'producto': visible['id'], 'cantidad': cantidad, 'precio_unitario_compra': '60.00', 'segunda_mano': usado}]})
 
         def tienda(cliente=APIClient()):
+            cache.clear()  # la tienda se guarda 1 minuto; aquí se mira cada cambio al instante
             r = cliente.get('/api/tienda/productos/')
             self.assertEqual(r.status_code, 200)
             return r.data['results']
@@ -510,6 +513,8 @@ class TiendaPublicaTest(Base):
         self.assertEqual(len(tienda(publico)), 1)
         self.assertEqual(publico.post('/api/tienda/productos/', {}).status_code, 405)
         self.client.patch(f'/api/ubicaciones/{self.suc}/', {'activo': False})
+        self.assertEqual(publico.get('/api/tienda/productos/')['Cache-Control'], 'max-age=60')
+        self.assertTrue(publico.get('/api/tienda/productos/').data['results'][0]['disponibilidad'])  # guardada: aún no se ve el cambio
         self.assertEqual(tienda()[0]['disponibilidad'], [])
 
 
@@ -541,6 +546,10 @@ class FotosProductoTest(Base):
             self.assertEqual((img.size, img.format), ((900, 900), 'WEBP'))
         with Image.open(f'{MEDIA_PRUEBAS}/{f2["url"].removeprefix("/media/")}') as img:
             self.assertEqual(img.size, (1000, 1000))
+        with Image.open(f'{MEDIA_PRUEBAS}/{f2["url_miniatura"].removeprefix("/media/")}') as img:
+            self.assertEqual((img.size, img.format), ((480, 480), 'WEBP'))
+        with Image.open(f'{MEDIA_PRUEBAS}/{f3["url_miniatura"].removeprefix("/media/")}') as img:
+            self.assertEqual(img.size, (480, 480))
 
         # Máximo 3; un archivo que no es imagen se rechaza.
         self.assertIn('Máximo 3', str(self.subir(prod, self.imagen(10, 10), esperado=400)))
@@ -554,10 +563,11 @@ class FotosProductoTest(Base):
 
         # Borrar la principal: la siguiente pasa a 0, el archivo desaparece y se libera un lugar.
         archivo = f'{MEDIA_PRUEBAS}/{f3["url"].removeprefix("/media/")}'
+        chica = f'{MEDIA_PRUEBAS}/{f3["url_miniatura"].removeprefix("/media/")}'
         self.assertEqual(self.client.delete(f'/api/productos/{prod}/fotos/{f3["id"]}/').status_code, 204)
         fotos = self.client.get(f'/api/productos/{prod}/').data['fotos']
         self.assertEqual([(f['id'], f['orden']) for f in fotos], [(f1['id'], 0), (f2['id'], 1)])
-        self.assertFalse(shutil.os.path.exists(archivo))
+        self.assertFalse(shutil.os.path.exists(archivo) or shutil.os.path.exists(chica))
         self.assertEqual(self.subir(prod, self.imagen(800, 800))['orden'], 2)
 
         # El vendedor ve las fotos pero no las gestiona; la foto se sirve como archivo.
@@ -568,4 +578,7 @@ class FotosProductoTest(Base):
         self.subir(prod, self.imagen(100, 100), esperado=403)
         self.assertEqual(self.client.delete(f'/api/productos/{prod}/fotos/{f1["id"]}/').status_code, 403)
         self.client.force_authenticate(None)
-        self.assertEqual(self.client.get(f1['url']).status_code, 200)
+        foto = self.client.get(f1['url'])
+        self.assertEqual((foto.status_code, foto['Cache-Control'], foto.get('Content-Encoding')), (200, 'public, max-age=31536000, immutable', None))
+        # El JSON viaja comprimido si el cliente lo acepta.
+        self.assertEqual(self.client.get('/api/tienda/productos/', HTTP_ACCEPT_ENCODING='gzip')['Content-Encoding'], 'gzip')

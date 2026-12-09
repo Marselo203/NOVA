@@ -1,11 +1,18 @@
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
+from django.middleware.gzip import GZipMiddleware
 from django.db.models import ProtectedError
 from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.utils import OpenApiParameter
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
+
+
+class Comprimir(GZipMiddleware):
+    """Gzip para el JSON (el catálogo baja de tamaño ~5 veces); las fotos ya vienen comprimidas."""
+    def process_response(self, request, response):
+        return response if response.get('Content-Type', '').startswith('image/') else super().process_response(request, response)
 
 
 class FiltrosMixin:

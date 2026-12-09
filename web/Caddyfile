@@ -1,6 +1,14 @@
 :{$PORT:80} {
 	root * /srv
-	encode gzip
+	encode zstd gzip
+	# Vite pone un hash en el nombre de cada archivo de /assets: si cambia, cambia el nombre. Se guardan un año.
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+	# Fuentes y logo cambian casi nunca: una semana.
+	@fijos path *.woff2 /favicon.svg
+	header @fijos Cache-Control "public, max-age=604800"
+	# Todo lo demás es index.html (cualquier ruta): siempre se revisa, para que un despliegue nuevo se vea al instante.
+	@pagina not path /assets/* *.woff2 /favicon.svg
+	header @pagina Cache-Control "no-cache"
 	# SPA: cualquier ruta que no sea un archivo sirve index.html (React Router decide).
 	try_files {path} /index.html
 	file_server
