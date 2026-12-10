@@ -37,7 +37,7 @@ class ProductoTiendaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Producto
         fields = [
-            'id', 'codigo_sku', 'nombre', 'marca', 'modelo', 'descripcion', 'precio_unitario', 'precio_segunda_mano', 'rubro', 'rubro_nombre',
+            'id', 'codigo_sku', 'nombre', 'marca', 'modelo', 'descripcion', 'rubro', 'rubro_nombre',
             'plataformas', 'videojuego', 'consola', 'fotos', 'incluye', 'disponibilidad',
         ]
         read_only_fields = fields

@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router'
-import { bs, media, todos, type S } from '../api'
+import { media, todos, type S } from '../api'
 import { Dibujo } from '../dibujo'
 import './tienda.css'
 
 type Producto = S<'ProductoTienda'>
 type Sucursal = S<'SucursalTienda'>
-type Linea = { producto: number; sucursal: number; segunda_mano: boolean; cantidad: number }
+type Linea = { producto: number; cantidad: number }
 
 const WHATSAPP = (import.meta.env.VITE_WHATSAPP ?? '').replace(/\D/g, '')
 const TIKTOK = (import.meta.env.VITE_TIKTOK ?? '').replace(/^@/, '')
@@ -14,16 +14,21 @@ const CLAVE_CARRITO = 'citric.carrito'
 
 const plano = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const rubrosDe = (ps: Producto[]) => [...new Map(ps.map((p) => [p.rubro, p.rubro_nombre]))].sort((a, b) => a[1].localeCompare(b[1], 'es'))
-/** Precio según estado; null = usada sin precio fijado, se confirma en la sucursal. */
-const precioDe = (p: Producto, usado: boolean) => (usado ? p.precio_segunda_mano : p.precio_unitario)
-/** El precio del listado: el de segunda mano solo si es lo único que queda. */
-const precioListado = (p: Producto) => precioDe(p, p.disponibilidad.length > 0 && p.disponibilidad.every((d) => d.segunda_mano)) ?? p.precio_unitario
-const mismaLinea = (a: Linea, b: Linea) => a.producto === b.producto && a.sucursal === b.sucursal && a.segunda_mano === b.segunda_mano
+/** Mensaje de WhatsApp con los productos que le interesan al cliente; precio y disponibilidad se confirman por ahí. */
+const pedidoWhatsApp = (filas: { p: Producto; cantidad: number }[]) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent([
+  `Hola CITRIX, me ${filas.length === 1 && filas[0].cantidad === 1 ? 'interesa este producto' : 'interesan estos productos'}:`,
+  ...filas.map(({ p, cantidad }) => `- ${cantidad} x ${p.nombre} (${p.codigo_sku}): ${location.origin}/producto/${p.id}`),
+  '¿Me pasan precio y disponibilidad?',
+].join('\n'))}`
 
 function leerCarrito(): Linea[] {
   try {
     const guardado = JSON.parse(localStorage.getItem(CLAVE_CARRITO) ?? '[]')
-    return Array.isArray(guardado) ? guardado : []
+    if (!Array.isArray(guardado)) return []
+    // Los carritos viejos separaban por sucursal y estado: se juntan por producto.
+    const juntos = new Map<number, number>()
+    for (const l of guardado) juntos.set(l.producto, (juntos.get(l.producto) ?? 0) + l.cantidad)
+    return [...juntos].map(([producto, cantidad]) => ({ producto, cantidad }))
   } catch {
     return []
   }
@@ -41,8 +46,6 @@ function Tarjeta({ p }: { p: Producto }) {
       <span className="t-foto">{p.fotos[0] ? <img src={media(p.fotos[0].url_miniatura)} alt="" loading="lazy" /> : <Dibujo rubro={p.rubro} />}</span>
       <span className="t-tenue">{p.plataformas.join(' y ') || p.rubro_nombre}</span>
       <strong>{p.nombre}</strong>
-      <span className="t-precio">{bs(precioListado(p))}</span>
-      {!p.disponibilidad.length && <span className="t-tenue">Agotado</span>}
     </Link>
   )
 }
@@ -69,43 +72,29 @@ const useTitulo = (titulo?: string) => useEffect(() => void (document.title = ti
 /* ---------- Carrito ---------- */
 
 function Carrito({ lineas, cambiar }: { lineas: Linea[]; cambiar: (l: Linea, cantidad: number) => void }) {
-  const { productos, sucursales } = useTienda()
+  const { productos } = useTienda()
   if (!lineas.length) return <p className="t-tenue">Todavía no agregaste productos.</p>
-
-  const filas = lineas.map((l) => ({ l, p: productos.find((p) => p.id === l.producto)!, s: sucursales.find((s) => s.id === l.sucursal)! }))
-  const sinPrecio = filas.some(({ l, p }) => precioDe(p, l.segunda_mano) === null)
-  const total = filas.reduce((suma, { l, p }) => suma + Number(precioDe(p, l.segunda_mano) ?? 0) * l.cantidad, 0)
-  const precio = (l: Linea, p: Producto) => {
-    const unitario = precioDe(p, l.segunda_mano)
-    return unitario === null ? 'precio a confirmar' : bs(Number(unitario) * l.cantidad)
-  }
-  const mensaje = [
-    'Hola CITRIX, quiero pedir:',
-    ...filas.map(({ l, p, s }) => `- ${l.cantidad} x ${p.nombre} (${p.codigo_sku}), ${l.segunda_mano ? 'segunda mano' : 'nuevo'}, recojo en ${s.nombre}: ${precio(l, p)}`),
-    ...(total ? [`Total${sinPrecio ? ' sin lo que está por confirmar' : ''}: ${bs(total)}`] : []),
-  ].join('\n')
+  const filas = lineas.map((l) => ({ l, p: productos.find((p) => p.id === l.producto)!, cantidad: l.cantidad }))
 
   return (
     <>
       <ul className="t-lineas">
-        {filas.map(({ l, p, s }) => (
-          <li key={`${l.producto}-${l.sucursal}-${l.segunda_mano}`}>
+        {filas.map(({ l, p }) => (
+          <li key={l.producto}>
             <strong>{p.nombre}</strong>
-            <span className="t-tenue">{l.segunda_mano ? 'Segunda mano' : 'Nuevo'}, {s.nombre}</span>
+            <span className="t-tenue">{p.plataformas.join(' y ') || p.rubro_nombre}</span>
             <span className="t-cantidad">
               <button type="button" aria-label={`Quitar uno de ${p.nombre}`} onClick={() => cambiar(l, l.cantidad - 1)}>−</button>
               <span>{l.cantidad}</span>
               <button type="button" aria-label={`Agregar uno de ${p.nombre}`} onClick={() => cambiar(l, l.cantidad + 1)}>+</button>
-              <span className="t-precio">{precio(l, p)}</span>
             </span>
           </li>
         ))}
       </ul>
-      {total > 0 && <div className="t-total"><span>Total{sinPrecio && ' sin lo que está por confirmar'}</span><strong>{bs(total)}</strong></div>}
       {WHATSAPP
-        ? <a className="t-btn t-btn-primario" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer">Pedir por WhatsApp</a>
+        ? <a className="t-btn t-btn-primario" href={pedidoWhatsApp(filas)} target="_blank" rel="noreferrer">Comprar por WhatsApp</a>
         : <p>Muestra esta lista en la sucursal para comprar.</p>}
-      <p className="t-tenue">Agregar al carrito no aparta los productos: la sucursal confirma tu pedido.</p>
+      <p className="t-tenue">Te respondemos por WhatsApp con el precio y la disponibilidad.</p>
     </>
   )
 }
@@ -122,7 +111,7 @@ function Portada() {
         <div className="t-ancho">
           <div>
             <h1>Elige tu próxima partida</h1>
-            <p>Mira precios y disponibilidad, arma tu pedido y recógelo en la sucursal que te quede cerca.</p>
+            <p>Explora el catálogo, arma tu pedido y consúltalo por WhatsApp.</p>
             <div className="t-botones">
               <Link className="t-btn t-btn-primario" to="/catalogo">Ver catálogo</Link>
               <Link className="t-btn" to="/#sucursales">Sucursales</Link>
@@ -149,7 +138,7 @@ function Portada() {
         <div className="t-rejilla">{productos.slice(0, 8).map((p) => <Tarjeta key={p.id} p={p} />)}</div>
       </section>
       <section className="t-ancho t-sucursales" id="sucursales">
-        <div><h2>Recoge en sucursal</h2><p className="t-tenue">Cada producto muestra en qué sucursal está disponible.</p></div>
+        <div><h2>Sucursales</h2><p className="t-tenue">Visítanos en la que te quede cerca.</p></div>
         {sucursales.map((s) => <div key={s.id} className="t-sucursal"><h3>{s.nombre}</h3><span>{s.direccion}</span><span className="t-tenue">{s.horario}</span></div>)}
       </section>
     </main>
@@ -170,8 +159,6 @@ function Catalogo() {
   const visibles = productos
     .filter((p) => (!f('rubro') || p.rubro === f('rubro')) && (!f('plataforma') || p.plataformas.includes(f('plataforma'))))
     .filter((p) => palabras.every((w) => plano(`${p.nombre} ${p.marca} ${p.modelo} ${p.codigo_sku}`).includes(w)))
-  if (f('orden') === 'menor') visibles.sort((a, b) => Number(precioListado(a)) - Number(precioListado(b)))
-  if (f('orden') === 'mayor') visibles.sort((a, b) => Number(precioListado(b)) - Number(precioListado(a)))
   if (f('orden') === 'nombre') visibles.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 
   return (
@@ -188,7 +175,7 @@ function Catalogo() {
             <span role="status" className="t-tenue">{visibles.length} producto{visibles.length === 1 ? '' : 's'}</span>
             <label>Ordenar por
               <select value={f('orden')} onChange={(e) => poner('orden', e.target.value)}>
-                <option value="">Más nuevos</option><option value="nombre">Nombre</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option>
+                <option value="">Más nuevos</option><option value="nombre">Nombre</option>
               </select>
             </label>
           </header>
@@ -209,17 +196,10 @@ function PaginaProducto() {
 }
 
 function Ficha({ p }: { p: Producto }) {
-  const { productos, sucursales, agregar } = useTienda()
+  const { productos, agregar } = useTienda()
   useTitulo(p.nombre)
-  const hayNuevo = p.disponibilidad.some((d) => !d.segunda_mano)
-  const hayUsado = p.disponibilidad.some((d) => d.segunda_mano)
-  const precioUsado = p.precio_segunda_mano && bs(p.precio_segunda_mano)
-  const [usado, setUsado] = useState(!hayNuevo && hayUsado)
-  const [elegida, setElegida] = useState<number | null>(null)
   const [foto, setFoto] = useState(0)
   const [mensaje, setMensaje] = useState('')
-  const donde = sucursales.filter((s) => p.disponibilidad.some((d) => d.sucursal === s.id && d.segunda_mano === usado))
-  const sucursal = donde.find((s) => s.id === elegida) ?? donde[0]
 
   const datos: [string, ReactNode][] = [
     ['Marca', p.marca], ['Modelo', p.modelo], ['Género', p.videojuego?.genero], ['Jugadores en la misma consola', p.videojuego?.jugadores_loc],
@@ -246,23 +226,13 @@ function Ficha({ p }: { p: Producto }) {
             <div>
               <span className="t-tenue">{p.plataformas.join(' y ') || p.rubro_nombre}</span>
               <h1>{p.nombre}</h1>
-              <span className="t-precio">{usado ? precioUsado || 'Precio a confirmar' : bs(p.precio_unitario)}</span>
             </div>
-            {sucursal ? (
-              <>
-                {hayUsado && (
-                  <Opciones cajas titulo="Estado" nombre="estado" valor={usado} onCambio={(v) => (setUsado(v), setMensaje(''))}
-                    opciones={[...(hayNuevo ? [{ valor: false, texto: 'Nuevo', detalle: bs(p.precio_unitario) }] : []), { valor: true, texto: 'Segunda mano', detalle: precioUsado || 'Precio a confirmar' }]} />
-                )}
-                <Opciones cajas titulo="Recoger en" nombre="sucursal" valor={sucursal.id} onCambio={(v) => (setElegida(v), setMensaje(''))}
-                  opciones={donde.map((s) => ({ valor: s.id, texto: s.nombre, detalle: s.direccion || 'Disponible' }))} />
-                <button type="button" className="t-btn t-btn-primario" onClick={() => {
-                  agregar({ producto: p.id, sucursal: sucursal.id, segunda_mano: usado, cantidad: 1 })
-                  setMensaje(`Agregado al carrito. Lo recoges en ${sucursal.nombre}.`)
-                }}>Agregar al carrito</button>
-                <span role="status" className="t-tenue t-mensaje">{mensaje}</span>
-              </>
-            ) : <p>Agotado: por ahora no hay unidades en las sucursales.</p>}
+            {WHATSAPP && <a className="t-btn t-btn-primario" href={pedidoWhatsApp([{ p, cantidad: 1 }])} target="_blank" rel="noreferrer">Comprar por WhatsApp</a>}
+            <button type="button" className={WHATSAPP ? 't-btn' : 't-btn t-btn-primario'} onClick={() => {
+              agregar({ producto: p.id, cantidad: 1 })
+              setMensaje('Agregado al carrito.')
+            }}>Agregar al carrito</button>
+            <span role="status" className="t-tenue t-mensaje">{mensaje}</span>
           </div>
         </div>
         <div className="t-mitades t-detalle">
@@ -312,10 +282,10 @@ export default function Tienda() {
     else window.scrollTo(0, 0)
   }, [pathname, hash, cargado])
 
-  // Solo cuenta lo que sigue disponible: un producto agotado desaparece del carrito y vuelve si hay stock.
-  const lineas = guardadas.filter((l) => datos?.productos.some((p) => p.id === l.producto && p.disponibilidad.some((d) => d.sucursal === l.sucursal && d.segunda_mano === l.segunda_mano)))
-  const agregar = (n: Linea) => setGuardadas((ls) => (ls.some((l) => mismaLinea(l, n)) ? ls.map((l) => (mismaLinea(l, n) ? { ...l, cantidad: l.cantidad + 1 } : l)) : [...ls, n]))
-  const cambiar = (n: Linea, cantidad: number) => setGuardadas((ls) => ls.map((l) => (mismaLinea(l, n) ? { ...l, cantidad } : l)).filter((l) => l.cantidad > 0))
+  // Un producto que se retira de la tienda desaparece del carrito.
+  const lineas = guardadas.filter((l) => datos?.productos.some((p) => p.id === l.producto))
+  const agregar = (n: Linea) => setGuardadas((ls) => (ls.some((l) => l.producto === n.producto) ? ls.map((l) => (l.producto === n.producto ? { ...l, cantidad: l.cantidad + 1 } : l)) : [...ls, n]))
+  const cambiar = (n: Linea, cantidad: number) => setGuardadas((ls) => ls.map((l) => (l.producto === n.producto ? { ...l, cantidad } : l)).filter((l) => l.cantidad > 0))
   const cerrar = () => setAbierto(false)
 
   return (
@@ -345,7 +315,6 @@ export default function Tienda() {
           <span className="t-firma">CITRIX</span>
           {WHATSAPP && <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer">WhatsApp</a>}
           {TIKTOK && <a href={`https://www.tiktok.com/@${TIKTOK}`} target="_blank" rel="noreferrer">TikTok</a>}
-          <span>Precios en bolivianos</span>
           <a href="/panel">Acceso del personal</a>
         </div>
       </footer>

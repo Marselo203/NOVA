@@ -504,7 +504,7 @@ class TiendaPublicaTest(Base):
         comprar(self.suc, 1, usado=True)
         producto = tienda()[0]
         self.assertEqual([dict(d) for d in producto['disponibilidad']], [{'sucursal': self.suc, 'segunda_mano': False}, {'sucursal': self.suc, 'segunda_mano': True}])
-        for campo in ('precio_compra_referencia', 'precio_mayor', 'stock'):
+        for campo in ('precio_unitario', 'precio_segunda_mano', 'precio_compra_referencia', 'precio_mayor', 'stock'):  # la tienda no publica precios: se consultan por WhatsApp
             self.assertNotIn(campo, producto)
 
         publico = APIClient()

@@ -5875,20 +5875,6 @@
       "type": "string",
       "readOnly": true
      },
-     "precio_unitario": {
-      "type": "string",
-      "format": "decimal",
-      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
-      "readOnly": true
-     },
-     "precio_segunda_mano": {
-      "type": "string",
-      "format": "decimal",
-      "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
-      "readOnly": true,
-      "nullable": true,
-      "description": "Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal."
-     },
      "rubro": {
       "type": "string"
      },
@@ -5954,8 +5940,6 @@
      "modelo",
      "nombre",
      "plataformas",
-     "precio_segunda_mano",
-     "precio_unitario",
      "rubro",
      "rubro_nombre",
      "videojuego"

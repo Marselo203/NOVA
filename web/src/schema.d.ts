@@ -1519,13 +1519,6 @@ export interface components {
             readonly marca: string;
             readonly modelo: string;
             readonly descripcion: string;
-            /** Format: decimal */
-            readonly precio_unitario: string;
-            /**
-             * Format: decimal
-             * @description Solo videojuegos y consolas. Vacío = las usadas se venden al precio normal.
-             */
-            readonly precio_segunda_mano: string | null;
             rubro: string;
             rubro_nombre: string;
             readonly plataformas: string[];
