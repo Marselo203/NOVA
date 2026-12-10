@@ -11,7 +11,7 @@ export default function Login() {
   return (
     <main className="login">
       <form className="tarjeta" onSubmit={(e) => (e.preventDefault(), accion.ejecutar(() => entrar(usuario, clave)))}>
-        <div className="marca">CITRIC</div>
+        <div className="marca">CITRIX</div>
         <p className="tenue" style={{ margin: 0, textAlign: 'center' }}>Inicia sesión para continuar</p>
         <Campo etiqueta="Usuario">
           <input autoFocus autoComplete="username" required value={usuario} onChange={(e) => setUsuario(e.target.value)} />

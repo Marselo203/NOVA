@@ -303,5 +303,5 @@ textarea { min-height: 70px; resize: vertical; }
   .app { display: block; }
   :root { color-scheme: light; --fondo: #fff; }
   a { color: inherit; text-decoration: none; }
-  .encabezado::before { content: 'CITRIC'; flex-basis: 100%; font: 1.4rem Cinzel, serif; letter-spacing: 0.2em; }
+  .encabezado::before { content: 'CITRIX'; flex-basis: 100%; font: 1.4rem Cinzel, serif; letter-spacing: 0.2em; }
 }

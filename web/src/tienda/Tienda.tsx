@@ -64,7 +64,7 @@ function Opciones<T extends string | number | boolean>({ titulo, nombre, opcione
   )
 }
 
-const useTitulo = (titulo?: string) => useEffect(() => void (document.title = titulo ? `${titulo} | CITRIC` : 'CITRIC'), [titulo])
+const useTitulo = (titulo?: string) => useEffect(() => void (document.title = titulo ? `${titulo} | CITRIX` : 'CITRIX'), [titulo])
 
 /* ---------- Carrito ---------- */
 
@@ -80,7 +80,7 @@ function Carrito({ lineas, cambiar }: { lineas: Linea[]; cambiar: (l: Linea, can
     return unitario === null ? 'precio a confirmar' : bs(Number(unitario) * l.cantidad)
   }
   const mensaje = [
-    'Hola CITRIC, quiero pedir:',
+    'Hola CITRIX, quiero pedir:',
     ...filas.map(({ l, p, s }) => `- ${l.cantidad} x ${p.nombre} (${p.codigo_sku}), ${l.segunda_mano ? 'segunda mano' : 'nuevo'}, recojo en ${s.nombre}: ${precio(l, p)}`),
     ...(total ? [`Total${sinPrecio ? ' sin lo que está por confirmar' : ''}: ${bs(total)}`] : []),
   ].join('\n')
@@ -322,7 +322,7 @@ export default function Tienda() {
     <div className="tienda" onKeyDown={(e) => e.key === 'Escape' && cerrar()}>
       <header className="t-cabecera">
         <div className="t-ancho">
-          <Link to="/" className="marca" onClick={cerrar}>CITRIC</Link>
+          <Link to="/" className="marca" onClick={cerrar}>CITRIX</Link>
           <nav aria-label="Principal"><Link to="/catalogo" onClick={cerrar}>Catálogo</Link><Link to="/#sucursales" onClick={cerrar}>Sucursales</Link></nav>
           <button type="button" className="t-btn t-btn-chico" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>Carrito ({lineas.reduce((n, l) => n + l.cantidad, 0)})</button>
         </div>
@@ -342,7 +342,7 @@ export default function Tienda() {
       )}
       <footer className="t-pie">
         <div className="t-ancho">
-          <span className="t-firma">CITRIC</span>
+          <span className="t-firma">CITRIX</span>
           {WHATSAPP && <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer">WhatsApp</a>}
           {TIKTOK && <a href={`https://www.tiktok.com/@${TIKTOK}`} target="_blank" rel="noreferrer">TikTok</a>}
           <span>Precios en bolivianos</span>

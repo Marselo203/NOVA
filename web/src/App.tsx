@@ -131,10 +131,10 @@ function Panel() {
     <div className={`app ${menuAbierto ? 'menu-abierto' : ''}`}>
       <div className="menu-movil">
         <button className="btn btn-icono" aria-label="Menú" onClick={() => setMenuAbierto(!menuAbierto)}>☰</button>
-        <div className="marca">CITRIC</div>
+        <div className="marca">CITRIX</div>
       </div>
       <nav className="lateral" aria-label="Principal">
-        <div className="marca">CITRIC</div>
+        <div className="marca">CITRIX</div>
         {puede('vender') && <Link to="/vender" className="btn btn-primario" onClick={cerrarMenu}>Nueva venta</Link>}
         <div className="nav-enlaces">
           {MENU.filter((e) => !e.permiso || puede(e.permiso)).map((e) => <NavLink key={e.a} to={e.a} end={e.a === '/'} className="nav-enlace" onClick={cerrarMenu}>{e.texto}</NavLink>)}
