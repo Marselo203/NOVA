@@ -1,7 +1,7 @@
 """Importa juegos desde un CSV al catálogo (solo productos, sin stock).
 
 Uso: python manage.py importar_juegos inventario_juegos.csv
-Columnas: Nombre, Descripcion, Genero, Plataforma, Precio_Bs, Nombre_en_inventario, Observaciones.
+Columnas: Nombre, Descripcion, Genero, Plataforma, Precio_Bs (precio por mayor), Nombre_en_inventario, Observaciones.
 Volver a correrlo actualiza los mismos productos (el SKU sale del orden de las filas).
 """
 import csv
@@ -13,6 +13,7 @@ from django.utils.text import slugify
 
 from catalogo.models import Plataforma, Producto, TipoProducto, VideojuegoExt
 
+MARGEN = Decimal('100')  # Precio_Bs del CSV es el precio por mayor; el final lleva 100 Bs más.
 PLATAFORMAS = {'PS4': 'PlayStation 4', 'PS5': 'PlayStation 5', 'Switch 1': 'Nintendo Switch', 'Switch 2': 'Nintendo Switch 2'}
 
 
@@ -44,7 +45,7 @@ class Command(BaseCommand):
                 sku = generar_sku(fila['Nombre_en_inventario'] or fila['Nombre'], fila['Plataforma'], usados)
                 producto, nuevo = Producto.objects.update_or_create(codigo_sku=sku, defaults={
                     'tipo': tipo, 'nombre': fila['Nombre'], 'descripcion': fila['Descripcion'],
-                    'precio_unitario': Decimal(fila['Precio_Bs']),
+                    'precio_mayor': Decimal(fila['Precio_Bs']), 'precio_unitario': Decimal(fila['Precio_Bs']) + MARGEN,
                 })
                 VideojuegoExt.objects.update_or_create(producto=producto, defaults={'genero': fila['Genero']})
                 producto.plataformas.set([plataformas[fila['Plataforma']]])
