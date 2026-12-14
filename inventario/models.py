@@ -6,6 +6,8 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from config.texto import clave
+
 
 class EstadoCompra(models.TextChoices):
     PENDIENTE = 'pendiente'
@@ -29,7 +31,7 @@ class TipoUbicacion(models.TextChoices):
 
 class Ubicacion(models.Model):
     """Dónde está físicamente una pieza: una sucursal (vende) o un almacén (guarda)."""
-    nombre = models.CharField(max_length=100, unique=True)
+    nombre = models.CharField(max_length=100)
     tipo = models.CharField(max_length=20, choices=TipoUbicacion)
     direccion = models.CharField(max_length=255, blank=True)
     horario = models.CharField(max_length=255, blank=True, help_text='Se muestra en la tienda pública.')
@@ -37,7 +39,10 @@ class Ubicacion(models.Model):
 
     class Meta:
         db_table = 'ubicaciones'
-        constraints = [models.CheckConstraint(condition=Q(tipo__in=TipoUbicacion.values), name='ubicacion_tipo_valido')]
+        constraints = [
+            models.CheckConstraint(condition=Q(tipo__in=TipoUbicacion.values), name='ubicacion_tipo_valido'),
+            models.UniqueConstraint(clave('nombre'), name='ubicacion_nombre_unico'),
+        ]
 
     def __str__(self):
         return self.nombre

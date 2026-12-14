@@ -6,6 +6,8 @@ from django.db.models import Q
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
+from config.texto import clave
+
 
 # Códigos de rubro que admiten piezas de segunda mano.
 RUBROS_SEGUNDA_MANO = ('videojuego', 'consola')
@@ -30,17 +32,18 @@ class Categoria(models.Model):
 
     class Meta:
         db_table = 'categorias'
-        constraints = [models.UniqueConstraint(fields=['padre', 'nombre'], name='categoria_unica_por_padre', nulls_distinct=False)]
+        constraints = [models.UniqueConstraint('padre', clave('nombre'), name='categoria_nombre_unico', nulls_distinct=False)]
 
     def __str__(self):
         return self.nombre
 
 
 class Plataforma(models.Model):
-    nombre = models.CharField(max_length=50, unique=True)
+    nombre = models.CharField(max_length=50)
 
     class Meta:
         db_table = 'plataformas'
+        constraints = [models.UniqueConstraint(clave('nombre'), name='plataforma_nombre_unico')]
 
     def __str__(self):
         return self.nombre

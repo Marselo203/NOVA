@@ -11,7 +11,7 @@ class ProveedorViewSet(FiltrosMixin, viewsets.ModelViewSet):
     queryset = Proveedor.objects.prefetch_related('contactos').order_by('nombre')
     serializer_class = ProveedorSerializer
     permisos = permitir({JEFE}, *LECTURA, *ESCRITURA)  # borrar: admin; el jefe los desactiva
-    filtros = {'activo': 'activo', 'q': 'nombre__icontains'}
+    filtros = {'activo': 'activo', 'q': 'nombre__sin_acentos__icontains'}
 
 
 class ContactoViewSet(FiltrosMixin, viewsets.ModelViewSet):

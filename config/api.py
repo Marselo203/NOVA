@@ -35,6 +35,8 @@ def manejar_errores(exc, context):
     """Traduce errores de la DB a respuestas 4xx en vez de 500."""
     if isinstance(exc, ProtectedError):
         return Response({'detail': 'No se puede eliminar: tiene registros relacionados.'}, status=status.HTTP_409_CONFLICT)
+    if isinstance(exc, IntegrityError) and '_nombre_unico' in str(exc):
+        return Response({'nombre': ['Ya existe uno con ese nombre (sin importar mayúsculas ni acentos).']}, status=status.HTTP_400_BAD_REQUEST)
     if isinstance(exc, IntegrityError):
         return Response({'detail': f'Datos inválidos: {exc.args[0].splitlines()[0]}'}, status=status.HTTP_400_BAD_REQUEST)
     # Un filtro con valor imposible (?vendedor=abc, ?desde=mal) falla al armar la consulta.

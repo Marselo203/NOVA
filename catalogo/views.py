@@ -56,8 +56,8 @@ class ProductoViewSet(FiltrosMixin, viewsets.ModelViewSet):
     queryset = Producto.objects.select_related('tipo', 'videojuego', 'consola').prefetch_related('plataformas', 'fotos').order_by('nombre')
     serializer_class = ProductoSerializer
     permisos = permitir({JEFE, VENDEDOR}, *LECTURA, 'stock') | permitir({JEFE}, *ESCRITURA, 'subir_foto', 'borrar_foto', 'foto_principal')
-    filtros = {'tipo': 'tipo__codigo', 'categoria': 'categoria', 'plataforma': 'plataformas', 'marca': 'marca__iexact', 'activo': 'activo',
-               'genero': 'videojuego__genero__icontains', 'precio_min': 'precio_unitario__gte', 'precio_max': 'precio_unitario__lte'}
+    filtros = {'tipo': 'tipo__codigo', 'categoria': 'categoria', 'plataforma': 'plataformas', 'marca': 'marca__sin_acentos__iexact', 'activo': 'activo',
+               'genero': 'videojuego__genero__sin_acentos__icontains', 'precio_min': 'precio_unitario__gte', 'precio_max': 'precio_unitario__lte'}
     filtros_extra = ('q', 'ubicacion', 'agotado', 'orden')
 
     def get_queryset(self):
@@ -76,7 +76,7 @@ class ProductoViewSet(FiltrosMixin, viewsets.ModelViewSet):
             qs = qs.filter(
                 Q(palabras_clave=SearchQuery(q, config='spanish', search_type='websearch'))
                 | Q(codigo_sku__icontains=q)
-                | Q(nombre__icontains=q)
+                | Q(nombre__sin_acentos__icontains=q)
                 | Q(codigo_barras=normalizar_barras(q))
             )
         return qs

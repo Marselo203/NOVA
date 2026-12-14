@@ -4,6 +4,8 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 
+from config.texto import clave
+
 
 class Proveedor(models.Model):
     nombre = models.CharField(max_length=255)
@@ -15,6 +17,7 @@ class Proveedor(models.Model):
 
     class Meta:
         db_table = 'proveedores'
+        constraints = [models.UniqueConstraint(clave('nombre'), name='proveedor_nombre_unico')]
 
     def __str__(self):
         return self.nombre
