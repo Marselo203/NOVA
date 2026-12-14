@@ -27,7 +27,9 @@ export function Productos() {
   const { puede } = useSesion()
   const navegar = useNavigate()
   const [params] = useSearchParams()
-  const [f, setF] = useState({ q: '', tipo: '', categoria: undefined as number | undefined, activo: 'true', agotado: params.get('agotado') === 'true' || undefined })
+  const [f, setF] = useState({ q: '', tipo: '', categoria: undefined as number | undefined, activo: 'true', agotado: params.get('agotado') === 'true' || undefined,
+    plataforma: '', genero: '', precio_min: '', precio_max: '', orden: '' })
+  const plataformas = useLista<S<'Plataforma'>>('/plataformas/')
   const listado = useListado<Producto>('/productos/', f)
   const { tipos } = useNombresTipo()
   const { nombre: nombreCategoria } = useNombresCategoria()
@@ -43,11 +45,23 @@ export function Productos() {
       </Encabezado>
       <div className="filtros">
         <input type="search" placeholder="Buscar por nombre, SKU, marca…" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
-        <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>
+        <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value, genero: '' })}>
           <option value="">Todos los rubros</option>
           {tipos.map((t) => <option key={t.id} value={t.codigo}>{t.nombre}</option>)}
         </select>
         <Selector<S<'Categoria'>> ruta="/categorias/" valor={f.categoria} onCambio={(v) => setF({ ...f, categoria: v ?? undefined })} texto={(c) => nombreCategoria(c.id)} vacio="Todas las categorías" />
+        <select value={f.plataforma} onChange={(e) => setF({ ...f, plataforma: e.target.value })}>
+          <option value="">Todas las plataformas</option>
+          {plataformas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+        </select>
+        {f.tipo === 'videojuego' && <input type="search" placeholder="Género (RPG, Lucha…)" value={f.genero} onChange={(e) => setF({ ...f, genero: e.target.value })} />}
+        <input type="number" min="0" placeholder="Precio desde" value={f.precio_min} onChange={(e) => setF({ ...f, precio_min: e.target.value })} />
+        <input type="number" min="0" placeholder="Precio hasta" value={f.precio_max} onChange={(e) => setF({ ...f, precio_max: e.target.value })} />
+        <select value={f.orden} onChange={(e) => setF({ ...f, orden: e.target.value })}>
+          <option value="">Ordenar por nombre</option>
+          <option value="precio">Más económicos primero</option>
+          <option value="-precio">Más caros primero</option>
+        </select>
         <select value={f.activo} onChange={(e) => setF({ ...f, activo: e.target.value })}>
           <option value="true">Activos</option>
           <option value="false">Inactivos</option>
