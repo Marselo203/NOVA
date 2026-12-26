@@ -130,8 +130,29 @@ class Command(BaseCommand):
                     skus_por_plataforma.setdefault(nombre_a_clave[plat.nombre.lower()], set()).add(p.codigo_sku)
 
         nuevos_skus, exactos, parecidos = emparejar(filas, skus_por_plataforma, set(productos))
-        encontrados = exactos | parecidos
+        encontrados = exactos | parecidos  # {fila: sku existente}
         cambiados, sin_cambio, creados, revisar = [], 0, [], []
+
+        # Título de cada fila nueva: el del CSV de correcciones, el del juego más parecido del catálogo o el del PDF.
+        titulos_nuevos = {}
+        for i in (i for i in range(len(filas)) if i not in encontrados):
+            plat, nombre_prov, _ = filas[i]
+            base, puntaje = titulo_del_catalogo(nombre_prov, productos.values())
+            t = corregidos.get((plat, nombre_prov))
+            if t:
+                titulos_nuevos[i] = (t['Nombre'], t['Descripcion'], t['Genero'], t.get('Observaciones', ''))
+            elif puntaje >= TITULO_MIN:
+                titulos_nuevos[i] = (base.nombre, base.descripcion, getattr(getattr(base, 'videojuego', None), 'genero', ''),
+                                     '' if puntaje == 1 else f'título tomado de "{base.nombre}", verificar edición')
+            else:
+                titulos_nuevos[i] = (nombre_prov, '', '', 'título sin corregir, falta descripción y género')
+            # Ya existe con ese título en la plataforma (p. ej. creado a mano con otro SKU): es ese, no uno nuevo.
+            mismo = next((sku for sku in skus_por_plataforma.get(plat, ()) if sku not in encontrados.values()
+                          and productos[sku].nombre.casefold() == titulos_nuevos[i][0].casefold()), None)
+            if mismo:
+                encontrados[i] = mismo
+                revisar.append(f'  {PLATAFORMAS[plat]}: "{nombre_prov}" se tomó como {mismo} (mismo título).')
+                del titulos_nuevos[i]
 
         for i, sku in encontrados.items():
             plat, nombre_prov, usd = filas[i]
@@ -148,17 +169,8 @@ class Command(BaseCommand):
             registrar_precios(p, anteriores, usuario)
             cambiados.append(f'  {p.nombre} ({PLATAFORMAS[plat]}): {anteriores["precio_unitario"]} → {p.precio_unitario} Bs')
 
-        # Nuevos: si el catálogo ya tiene el juego (en otra plataforma) se copia su título; si no, queda el del PDF para corregir.
-        for i in (i for i in range(len(filas)) if i not in encontrados):
+        for i, (nombre, descripcion, genero, duda) in titulos_nuevos.items():
             plat, nombre_prov, usd = filas[i]
-            base, puntaje = titulo_del_catalogo(nombre_prov, productos.values())
-            t = corregidos.get((plat, nombre_prov))
-            if t:
-                nombre, descripcion, genero = t['Nombre'], t['Descripcion'], t['Genero']
-            elif puntaje >= TITULO_MIN:
-                nombre, descripcion, genero = base.nombre, base.descripcion, getattr(getattr(base, 'videojuego', None), 'genero', '')
-            else:
-                nombre, descripcion, genero = nombre_prov, '', ''
             mayor = (usd * cambio).quantize(Decimal('0.01'))
             p = Producto.objects.create(codigo_sku=nuevos_skus[i], tipo=tipo, nombre=nombre, descripcion=descripcion,
                                         precio_mayor=mayor, precio_unitario=mayor + MARGEN)
@@ -166,12 +178,8 @@ class Command(BaseCommand):
             p.plataformas.set([plataformas[plat]])
             registrar_precios(p, {}, usuario)
             creados.append(f'  "{nombre_prov}" → {nombre} ({PLATAFORMAS[plat]}): {p.precio_unitario} Bs')
-            if t:
-                if t.get('Observaciones'):
-                    revisar.append(f'  {p.codigo_sku}: {t["Observaciones"]}')
-            elif puntaje < 1:  # título copiado por parecido (puede no ser la misma edición) o sin corregir
-                revisar.append(f'  {p.codigo_sku}: ' + (f'título tomado de "{base.nombre}", verificar edición'
-                                                       if puntaje >= TITULO_MIN else 'título sin corregir, falta descripción y género'))
+            if duda:
+                revisar.append(f'  {p.codigo_sku}: {duda}')
 
         ausentes = sorted(f'  {p.nombre} ({p.codigo_sku})' for sku, p in productos.items()
                           if p.activo and sku not in encontrados.values() and any(sku in s for s in skus_por_plataforma.values()))
