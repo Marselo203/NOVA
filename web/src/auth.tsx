@@ -14,7 +14,8 @@ const PERMISOS = {
   proveedores: ['jefe_ventas'],
   compras: ['jefe_ventas'],
   historialPrecios: ['jefe_ventas'],
-  precioMayor: [],
+  verPrecioMayor: ['jefe_ventas'],
+  precioMayor: [], // fijarlo
   anularVentas: [],
   traspasos: [],
   editarInventario: [],

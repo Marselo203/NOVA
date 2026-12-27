@@ -97,13 +97,18 @@ def validar_segunda_mano(tipo):
 
 
 class SoloAdminMixin:
-    """Los precios por mayor solo los ve y los fija el admin (Swagger los documenta igual)."""
+    """Los precios por mayor los ve el jefe de ventas y los fija solo el admin; el vendedor no los recibe (Swagger los documenta igual)."""
     def get_fields(self):
         fields = super().get_fields()
         request, view = self.context.get('request'), self.context.get('view')
         if request and not getattr(view, 'swagger_fake_view', False) and not es_admin(request.user):
             for campo in ('precio_mayor', 'precio_mayor_anterior'):
-                fields.pop(campo, None)
+                if campo not in fields:
+                    continue
+                if es_jefe(request.user):
+                    fields[campo].read_only = True
+                else:
+                    fields.pop(campo)
         return fields
 
 

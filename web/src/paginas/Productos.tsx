@@ -76,7 +76,7 @@ export function Productos() {
         ) },
         { titulo: 'Precio', celda: (p) => bs(p.precio_unitario), num: true },
         { titulo: 'Segunda mano', celda: (p) => (p.precio_segunda_mano ? bs(p.precio_segunda_mano) : '—'), num: true },
-        ...(puede('precioMayor') ? [{ titulo: 'Por mayor', celda: (p: Producto) => (p.precio_mayor ? bs(p.precio_mayor) : '—'), num: true }] : []),
+        ...(puede('verPrecioMayor') ? [{ titulo: 'Por mayor', celda: (p: Producto) => (p.precio_mayor ? bs(p.precio_mayor) : '—'), num: true }] : []),
         ...(puede('verCostos') ? [{ titulo: 'Costo', celda: (p: Producto) => (p.precio_compra_referencia ? <>{bs(p.precio_compra_referencia)}{p.precio_compra_usd && <div className="tenue">{usd(p.precio_compra_usd)}</div>}</> : '—'), num: true }] : []),
         ...ubicaciones.map((u) => ({ titulo: u.nombre, celda: (p: Producto) => enUbicacion(p, u), num: true })),
         { titulo: 'Total', celda: (p) => p.stock, num: true },
@@ -280,7 +280,7 @@ export function ProductoDetalle() {
           <div><dt>Marca / modelo</dt><dd>{[p.marca, p.modelo].filter(Boolean).join(' · ') || '—'}</dd></div>
           <div><dt>Precio de venta</dt><dd>{moneda(p.precio_unitario)}</dd></div>
           {admiteSegundaMano(p.rubro) && <div><dt>Precio de segunda mano</dt><dd>{moneda(p.precio_segunda_mano)}</dd></div>}
-          {puede('precioMayor') && <div><dt>Precio por mayor</dt><dd>{moneda(p.precio_mayor)}</dd></div>}
+          {puede('verPrecioMayor') && <div><dt>Precio por mayor</dt><dd>{moneda(p.precio_mayor)}</dd></div>}
           {puede('verCostos') && <div><dt>Último costo de compra</dt><dd>{p.precio_compra_usd && `${usd(p.precio_compra_usd)} = `}{moneda(p.precio_compra_referencia)}</dd></div>}
           <div><dt>Plataformas</dt><dd>{p.plataformas?.map((x) => plataformas.find((pl) => pl.id === x)?.nombre).join(', ') || '—'}</dd></div>
           {p.videojuego && <div><dt>Género · jugadores</dt><dd>{p.videojuego.genero || '—'} · {p.videojuego.jugadores_loc ?? '—'}</dd></div>}
@@ -306,7 +306,7 @@ export function ProductoDetalle() {
               <Tabla filas={historial.data.results} clave={(h) => h.id} columnas={[
                 { titulo: 'Fecha', celda: (h) => fecha(h.fecha) },
                 { titulo: 'Precio', celda: (h) => <>{h.precio_unitario_anterior && <span className="tenue">{moneda(h.precio_unitario_anterior)} → </span>}{moneda(h.precio_unitario)}</>, num: true },
-                ...(puede('precioMayor') ? [{ titulo: 'Mayor', celda: (h: S<'HistorialPrecio'>) => moneda(h.precio_mayor), num: true }] : []),
+                ...(puede('verPrecioMayor') ? [{ titulo: 'Mayor', celda: (h: S<'HistorialPrecio'>) => moneda(h.precio_mayor), num: true }] : []),
                 { titulo: 'Por', celda: (h) => h.usuario_nombre },
               ]} />
             </section>

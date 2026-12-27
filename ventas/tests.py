@@ -290,6 +290,7 @@ class FlujoCompraVentaTest(Base):
         # Vendedor: consulta catálogo y stock (sin costos), vende a precio de catálogo con descuento, hace cambios. Nada más.
         como(vendedor)
         self.assertEqual(self.client.get('/api/auth/yo/').data['roles'], ['vendedor'])
+        self.assertNotIn('precio_mayor', self.client.get(f'/api/productos/{prod["id"]}/').data)
         for url in ('/api/productos/', f'/api/productos/{prod["id"]}/stock/', '/api/inventario/', '/api/ubicaciones/', '/api/ventas/'):
             self.assertEqual(codigo(self.client.get(url)), 200, url)
         for url in ('/api/proveedores/', '/api/compras/', '/api/historial-precios/', '/api/traspasos/'):
@@ -328,9 +329,9 @@ class FlujoCompraVentaTest(Base):
         self.assertEqual(codigo(self.client.post(f'/api/ventas/{venta["id"]}/anular/')), 403)
         self.post('/api/ventas/', {'sucursal': self.suc, 'items': [{'codigo_unico': 'ZEL-0004', 'precio_unitario_aplicado': '520.00', 'descuento': '20.00'}]})
 
-        # El precio por mayor es solo del admin: el jefe ni lo ve ni lo cambia (arriba lo intentó).
-        self.assertNotIn('precio_mayor', self.client.get(f'/api/productos/{prod["id"]}/').data)
-        self.assertFalse({'precio_mayor', 'precio_mayor_anterior'} & set(self.client.get('/api/historial-precios/').data['results'][0]))
+        # El precio por mayor lo fija solo el admin: el jefe lo ve, pero no lo cambia (arriba lo intentó).
+        self.assertIsNone(self.client.get(f'/api/productos/{prod["id"]}/').data['precio_mayor'])
+        self.assertLessEqual({'precio_mayor', 'precio_mayor_anterior'}, set(self.client.get('/api/historial-precios/').data['results'][0]))
         como(self.admin)
         historial = self.client.get(f'/api/historial-precios/?producto={prod["id"]}').data['results']
         self.assertEqual([(h['precio_unitario_anterior'], h['precio_unitario'], h['precio_mayor'], h['usuario_nombre']) for h in historial], [
@@ -342,6 +343,7 @@ class FlujoCompraVentaTest(Base):
         contar = lambda: self.client.get(f'/api/historial-precios/?producto={prod["id"]}').data['count']
         self.assertEqual(contar(), 3)
         como(jefe)
+        self.assertEqual(self.client.get(f'/api/productos/{prod["id"]}/').data['precio_mayor'], '470.00')
         self.assertEqual(contar(), 2)  # alta y cambio de precio; el de por mayor no
         self.assertEqual(self.client.get(f'/api/historial-precios/?producto={nuevo["id"]}').data['results'][0]['usuario_nombre'], 'jefe')
 

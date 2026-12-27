@@ -124,7 +124,7 @@ Los demás traen `{"detail": "…"}`.
 |---|---|---|
 | Unitario | `precio_unitario` | Todos, también la tienda pública |
 | Segunda mano | `precio_segunda_mano` (`null` = sin precio propio) | Todos, también la tienda pública |
-| Por mayor | `precio_mayor` | Solo `admin` |
+| Por mayor | `precio_mayor` | `admin` y `jefe_ventas`; solo el `admin` lo cambia |
 | Costo | `precio_compra_referencia` (Bs) y `precio_compra_usd` | `jefe_ventas` y `admin` |
 
 Si tu rol no puede ver un campo, **no viene en la respuesta**. No asumas que siempre existe.
